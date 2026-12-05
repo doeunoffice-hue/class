@@ -82,7 +82,10 @@
 
     /* 맛 조절 */
     .tastes { list-style: none; max-width: 860px; margin: 56px auto 0; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 64px 40px; text-align: center; }
-    .tastes .oval { width: min(300px, 100%); height: 124px; font-size: clamp(22px, 3vw, 32px); transform: rotate(var(--r)); transition: transform .25s, background .25s; }
+    .tastes .dish { width: min(360px, 100%); aspect-ratio: 1; margin: 0 auto; border: 1.5px solid var(--white); border-radius: 50%; overflow: hidden; }
+    .tastes .dish img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
+    .tastes li:hover .dish img { transform: scale(1.07); }
+    .tastes .oval { position: relative; width: min(270px, 90%); height: 96px; margin-top: -42px; background: var(--black); font-size: clamp(22px, 3vw, 32px); transform: rotate(var(--r)); transition: transform .25s, background .25s; }
     .tastes li:hover .oval { transform: rotate(0deg); background: var(--blue); }
     .tastes p { max-width: 17em; margin: 20px auto 0; font-size: 19px; }
     .warning { max-width: 28em; margin: 96px auto 0; padding: 0 20px; text-align: center; font-size: clamp(20px, 2.6vw, 28px); line-height: 1.4; }
@@ -204,10 +207,10 @@
     <section class="block" id="taste">
       <h2 class="title">내 입맛으로 바꾸는 법</h2>
       <ul class="tastes">
-        <li><h3 class="oval" style="--r:-8deg">덜 맵게</h3><p>고춧가루를 1작은술로 줄여요.</p></li>
-        <li><h3 class="oval" style="--r:7deg">더 맵게</h3><p>청양고추 1개를 썰어 넣어요.</p></li>
-        <li><h3 class="oval" style="--r:5deg">국물 넉넉하게</h3><p>물을 100ml 더 넣어요.</p></li>
-        <li><h3 class="oval" style="--r:-6deg">치즈떡볶이</h3><p>불을 끄기 전에 모차렐라 치즈를 올리고 뚜껑을 덮어 녹여요.</p></li>
+        <li><div class="dish"><img src="images/taste-mild.png" width="1024" height="1024" alt="연한 주황빛 국물의 덜 매운 떡볶이"></div><h3 class="oval" style="--r:-8deg">덜 맵게</h3><p>고춧가루를 1작은술로 줄여요.</p></li>
+        <li><div class="dish"><img src="images/taste-hot.png" width="1024" height="1024" alt="청양고추를 올린 짙은 빨간색의 매운 떡볶이"></div><h3 class="oval" style="--r:7deg">더 맵게</h3><p>청양고추 1개를 썰어 넣어요.</p></li>
+        <li><div class="dish"><img src="images/taste-soupy.png" width="1024" height="1024" alt="깊은 냄비에 국물이 넉넉한 떡볶이"></div><h3 class="oval" style="--r:5deg">국물 넉넉하게</h3><p>물을 100ml 더 넣어요.</p></li>
+        <li><div class="dish"><img src="images/taste-cheese.png" width="1024" height="1024" alt="녹은 모차렐라 치즈를 덮은 치즈떡볶이"></div><h3 class="oval" style="--r:-6deg">치즈떡볶이</h3><p>불을 끄기 전에 모차렐라 치즈를 올리고 뚜껑을 덮어 녹여요.</p></li>
       </ul>
       <p class="warning">고추장마다 짠맛과 단맛이 달라요. 마지막에 맛을 보고 설탕이나 물로 맞춰 주세요.</p>
     </section>
