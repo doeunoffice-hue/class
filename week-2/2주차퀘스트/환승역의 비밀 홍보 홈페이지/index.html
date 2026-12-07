@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>〈환승역의 비밀〉 제1화 홍보영상</title>
+<meta name="claude:search" content="지어낸 막장 드라마 〈환승역의 비밀〉 제1화의 홍보영상(예고편, 티저) 페이지입니다. 재생 버튼을 누르면 장면, 인물 소개, 핵심 대사, 다음 화 예고가 약 2분 동안 영상처럼 이어지고 직접 합성한 배경음이 나옵니다. 진홍색과 금색의 로맨스 예고편 분위기이며 장면 이미지는 AI로 생성했습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  〈환승역의 비밀〉 제1화 홍보영상
+  - 대본: week-1/막장드라마/막장드라마.md
+  - 장면 이미지(AI 생성): 이 파일과 "같은 폴더"의 scene1.jpg ~ scene5.jpg
+    다른 컴퓨터로 옮길 때는 폴더째 옮겨야 그림이 보입니다.
+  - 배경음·효과음: 브라우저에서 직접 만들어 내는 소리(Web Audio)라 외부 음원이 없습니다.
+  - 장면 순서와 자막은 아래 <script>의 "장면 목록(SHOTS)"에서 고칠 수 있습니다.
+-->
+<style>
+  :root{
+    --gold:#e9cf8f; --gold-hi:#fff3cf; --gold-lo:#a9803c;
+    --crimson:#7d1220; --crimson-deep:#3d0710; --ivory:#f7efe2;
+    --serif:"Nanum Myeongjo","AppleMyungjo","Batang",serif;
+    --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;overflow:hidden}
+  body{font-family:var(--sans);color:var(--ivory);display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+  #stage{position:relative;overflow:hidden;background:#000;container-type:size;user-select:none}
+  #shots,.shot{position:absolute;inset:0}
+  .shot{visibility:hidden;overflow:hidden}
+  .shot.on{visibility:visible}
+
+  /* ── 카메라(장면 이미지) ── */
+  .cam{position:absolute;inset:0;overflow:hidden;background:#07070a}
+  .cam .bg{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(28px) brightness(.34) saturate(1.1)}
+  .cam .fg{position:absolute;left:0;top:0;width:1536px;height:864px;max-width:none;transform-origin:0 0;will-change:transform}
+  .cam.boxed .fg{-webkit-mask-image:linear-gradient(transparent 0,#000 9%,#000 88%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 9%,#000 88%,transparent 100%)}
+  .grade{position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to top,rgba(0,0,0,.82) 0%,rgba(0,0,0,.35) 18%,transparent 36%),
+      linear-gradient(to bottom,rgba(0,0,0,.45) 0%,transparent 18%),
+      radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.6) 100%)}
+  .grade.warm{background-color:rgba(190,130,60,.10)}
+  .grade.cold{background-color:rgba(20,40,90,.16)}
+
+  /* ── 자막 ── */
+  .sub{position:absolute;left:5%;right:5%;bottom:9cqh;text-align:center;font-weight:500;font-size:clamp(15px,3.7cqmin,34px);line-height:1.5;text-shadow:0 1px 3px #000,0 0 18px rgba(0,0,0,.9);word-break:keep-all}
+  .sub b{display:block;font-family:var(--serif);font-weight:700;font-size:.72em;color:var(--gold);letter-spacing:.14em;margin-bottom:.25em}
+  .sub i{font-style:normal;opacity:.75;font-size:.82em}
+  .punch{position:absolute;left:5%;right:5%;bottom:11cqh;text-align:center;font-family:var(--serif);font-weight:800;font-size:clamp(22px,6.4cqmin,64px);line-height:1.35;text-shadow:0 2px 6px #000,0 0 30px rgba(0,0,0,.95);word-break:keep-all}
+  .punch b{display:block;font-weight:700;font-size:.42em;color:var(--gold);letter-spacing:.3em;margin-bottom:.5em}
+  .punch.aside{left:6%;right:auto;width:44%;bottom:auto;top:50%;translate:0 -50%}
+  .stagedir{position:absolute;left:6%;right:6%;top:13cqh;text-align:center;font-family:var(--serif);font-size:clamp(13px,3cqmin,26px);letter-spacing:.06em;text-shadow:0 1px 4px #000,0 0 16px #000;opacity:.9;word-break:keep-all}
+
+  .wall{position:absolute;inset:0}
+  .insert{position:absolute;top:7cqh;right:10cqw;width:43cqh;height:86cqh;overflow:hidden;border:1px solid rgba(233,207,143,.65);box-shadow:0 30px 80px rgba(0,0,0,.65)}
+  .sub.aside{left:8%;right:auto;width:46%;bottom:auto;top:50%;translate:0 -50%;font-size:clamp(17px,4.4cqmin,42px)}
+  .stagedir.aside{left:8%;right:auto;width:46%;top:22cqh}
+
+  /* ── 진홍 타이틀 카드 ── */
+  .velvet{position:absolute;inset:0;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .75 0 0 0 0 .6 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      radial-gradient(90% 75% at 50% 46%,#9a1b2c 0%,var(--crimson) 38%,var(--crimson-deep) 100%)}
+  .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 6%;word-break:keep-all}
+  .copy{font-family:var(--serif);font-weight:700;font-size:clamp(22px,7cqmin,70px);line-height:1.55;letter-spacing:.04em;color:var(--gold-hi);text-shadow:0 0 24px rgba(255,210,130,.35),0 2px 3px rgba(0,0,0,.5)}
+  .rule{width:min(46cqw,360px);height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:3.2cqmin 0;flex:none}
+  .small{font-size:clamp(12px,2.7cqmin,22px);letter-spacing:.18em;color:var(--gold);line-height:1.9}
+  .title{font-family:var(--serif);font-weight:800;line-height:1.15;letter-spacing:.01em;white-space:nowrap;
+    background:linear-gradient(172deg,#fffbe8 8%,#f2d48c 34%,#a87a30 52%,#fbe6ad 66%,#c4964a 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 .05em 0 rgba(60,20,0,.65)) drop-shadow(0 0 .22em rgba(255,205,110,.45))}
+  .title.xl{font-size:min(13.2cqw,24cqh,190px)}
+  .title.end{font-size:min(10cqw,17cqh,140px)}
+  #dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+
+  /* ── 인물 포스터 ── */
+  .person{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-content:center;gap:6cqw;padding:6cqh 7cqw}
+  .person .wall{position:absolute;inset:0;z-index:0}
+  .poster{position:relative;z-index:1;width:64.5cqh;height:86cqh;overflow:hidden;border:1px solid rgba(233,207,143,.65);box-shadow:0 30px 80px rgba(0,0,0,.65),inset 0 0 0 1px rgba(0,0,0,.4)}
+  .poster .cam{background:#000}
+  .poster::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.88),rgba(0,0,0,.35) 20%,transparent 40%),linear-gradient(to left,rgba(0,0,0,.38),transparent 30%);pointer-events:none}
+  .poster .vline{position:absolute;z-index:2;right:4.5%;top:5%;writing-mode:vertical-rl;text-orientation:upright;font-family:var(--serif);font-weight:700;font-size:clamp(12px,2.7cqh,26px);letter-spacing:.06em;max-height:68%;line-height:1.6;text-shadow:0 1px 4px #000,0 0 14px #000}
+  .poster .logo{position:absolute;z-index:2;left:0;right:0;bottom:4.5%;text-align:center}
+  .poster .logo .title{font-size:clamp(20px,5.6cqh,56px)}
+  .poster .logo small{display:block;font-size:clamp(9px,1.5cqh,14px);letter-spacing:.5em;color:var(--gold);padding-left:.5em}
+  .who{position:relative;z-index:1;max-width:36em;word-break:keep-all}
+  .who .role{font-size:clamp(11px,2.4cqmin,20px);letter-spacing:.36em;color:var(--gold)}
+  .who h2{font-family:var(--serif);font-weight:800;font-size:clamp(30px,10cqmin,96px);line-height:1.2;margin:.1em 0 .25em;color:#fff8ea}
+  .who p{font-size:clamp(13px,2.9cqmin,26px);line-height:1.8;opacity:.92}
+
+  /* ── 문자 메시지 ── */
+  .phone{position:absolute;left:50%;top:42%;width:min(82cqw,520px);background:rgba(22,24,32,.9);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:18px 22px 22px;box-shadow:0 24px 70px rgba(0,0,0,.7);translate:-50% -50%}
+  .phone .from{display:flex;justify-content:space-between;font-size:clamp(11px,2.2cqmin,15px);color:#9aa3b5;margin-bottom:10px}
+  .phone .msg{font-weight:700;font-size:clamp(17px,4.4cqmin,32px);line-height:1.55;word-break:keep-all}
+  .bbam{position:absolute;inset:0;padding-bottom:7cqh;display:flex;align-items:flex-end;justify-content:center;font-family:var(--serif);font-weight:800;font-size:min(21cqw,34cqh);color:#fff;text-shadow:.04em .04em 0 #9a1b2c,0 0 .4em #000;white-space:nowrap}
+
+  .black{position:absolute;inset:0;background:#000}
+  .silhouette{width:min(34cqmin,260px);height:auto;margin-bottom:3cqmin;opacity:.9}
+  .envelope{font-family:var(--serif);font-weight:800;color:#4a2b0c;background:linear-gradient(135deg,#e6c27c,#c89a54);padding:.35em 1.1em;font-size:clamp(20px,5.4cqmin,50px);box-shadow:0 14px 40px rgba(0,0,0,.6);letter-spacing:.2em}
+
+  /* ── 예고 ── */
+  .next .tag{position:absolute;left:0;right:0;top:15cqh;text-align:center;font-family:var(--serif);font-weight:800;letter-spacing:.5em;padding-left:.5em;color:var(--gold);font-size:clamp(14px,3.6cqmin,34px)}
+  .next .line{position:absolute;left:7%;right:7%;top:50%;translate:0 -50%;text-align:center;font-family:var(--serif);font-weight:800;font-size:clamp(22px,6cqmin,60px);line-height:1.5;word-break:keep-all;text-shadow:0 2px 8px #000,0 0 30px #000}
+  .countdown{display:flex;gap:clamp(10px,3cqmin,34px);font-family:var(--serif);color:var(--gold-hi);margin-top:3cqmin}
+  .countdown div{font-size:clamp(28px,8cqmin,76px);line-height:1.2}
+  .countdown small{display:block;font-family:var(--sans);font-size:clamp(11px,2.3cqmin,18px);letter-spacing:.3em;color:var(--gold);padding-left:.3em}
+
+  /* ── 항상 보이는 표시 ── */
+  .mark{position:absolute;z-index:6;pointer-events:none;transition:opacity .3s}
+  #bug{left:max(12px,2.4cqw);top:max(10px,3cqh);text-align:center}
+  #bug .title{font-size:clamp(14px,3.2cqmin,30px)}
+  #bug small{display:block;font-size:clamp(8px,1.4cqmin,12px);letter-spacing:.4em;padding-left:.4em;opacity:.85}
+  #ai{right:max(10px,2cqw);top:max(10px,3cqh);font-size:clamp(9px,1.7cqmin,13px);padding:.25em .7em;border:1px solid rgba(255,255,255,.38);border-radius:3px;background:rgba(0,0,0,.45);letter-spacing:.08em}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:5}
+  #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:5}
+
+  /* ── 시작 화면 ── */
+  #cover{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 6% 6cqh;text-align:center;word-break:keep-all;background:#000}
+  #cover .cam{z-index:0}
+  #cover .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 8%,rgba(0,0,0,.55) 45%,rgba(0,0,0,.2) 75%,rgba(0,0,0,.55))}
+  #cover > :not(.cam):not(.shade){position:relative}
+  #cover .title{font-size:min(12cqw,17cqh,140px)}
+  #cover .ep{font-family:var(--serif);font-size:clamp(13px,3.2cqmin,28px);margin:.6em 0 1.2em;letter-spacing:.04em}
+  #play{font:700 clamp(15px,3cqmin,22px)/1 var(--sans);color:#2a0a0f;background:linear-gradient(180deg,#fff0c6,#d9b267);border:0;border-radius:999px;padding:.95em 2.2em;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+  #play:hover{filter:brightness(1.07)}
+  #cover .notice{font-size:clamp(10px,1.8cqmin,14px);line-height:1.7;opacity:.78;margin-top:1.8em;max-width:60em}
+
+  /* ── 조작 막대 ── */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:8;display:flex;align-items:center;gap:6px;padding:20px 10px max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.85));transition:opacity .35s}
+  #bar.hide{opacity:0;pointer-events:none}
+  #bar button{flex:none;background:none;border:0;color:#fff;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:6px}
+  #bar button:hover{background:rgba(255,255,255,.14)}
+  #bar svg{width:20px;height:20px;fill:currentColor}
+  #seek{flex:1;min-width:0;accent-color:var(--gold);height:24px;cursor:pointer}
+  #time{flex:none;font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
+  button:focus-visible,#seek:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  .v{display:none}
+
+  #imgerr{position:absolute;left:4%;right:4%;top:4%;z-index:20;padding:12px 14px;border-radius:8px;background:#fff3cd;color:#4a2b0c;font:500 14px/1.6 var(--sans);word-break:keep-all}
+
+  /* ── 세로 화면(휴대폰) ── */
+  @container (max-aspect-ratio: 1/1){
+    .v{display:inline}
+    .person{grid-template-columns:1fr;grid-template-rows:auto auto;justify-items:center;align-content:center;gap:2.4cqh;padding:7cqh 6cqw 6cqh}
+    .poster{width:min(80cqw,46cqh);height:auto;aspect-ratio:3/4}
+    .who{text-align:center}
+    .who h2{margin:.05em 0 .1em}
+    .poster .vline{font-size:clamp(12px,4cqw,22px)}
+    .poster .logo .title{font-size:clamp(22px,8cqw,44px)}
+    .sub{bottom:13cqh;font-size:clamp(15px,4.6cqw,26px)}
+    .punch{bottom:15cqh;font-size:clamp(22px,7.6cqw,46px)}
+    .stagedir{top:15cqh}
+    .insert{inset:0;width:auto;height:auto;border:0}
+    .sub.aside{left:5%;right:5%;width:auto;top:auto;bottom:13cqh;translate:none;font-size:clamp(15px,4.6cqw,26px)}
+    .stagedir.aside{left:6%;right:6%;width:auto;top:9cqh}
+    .punch.aside{left:5%;right:5%;width:auto;top:auto;bottom:13cqh;translate:none}
+    .copy{font-size:clamp(22px,7cqw,52px)}
+    .next .line{font-size:clamp(21px,6.5cqw,48px)}
+    .title.xl,.title.end{font-size:14cqw}
+    #cover .title{font-size:13.5cqw}
+  }
+
+  /* ── SNS 세로 영상(주소 끝에 #sns): 위 약 12%, 아래 약 22%는 앱 화면이 덮으므로 비워 둠 ── */
+  .sns .fg{will-change:auto}
+  .sns #bug{left:6cqw;top:9cqh}
+  .sns #bug .title{font-size:5cqw}
+  .sns #bug small{font-size:2.4cqw}
+  .sns #ai{right:6cqw;top:9.4cqh;font-size:2.9cqw}
+  .sns .grade{background-image:linear-gradient(to top,rgba(0,0,0,.86) 0%,rgba(0,0,0,.62) 22%,rgba(0,0,0,.24) 37%,transparent 48%),linear-gradient(to bottom,rgba(0,0,0,.55) 0%,transparent 24%)}
+  .sns .sub,.sns .sub.aside{left:8%;right:8%;width:auto;top:auto;translate:none;text-align:center;bottom:23cqh;font-size:5.6cqw}
+  .sns .punch,.sns .punch.aside{left:6%;right:6%;width:auto;top:auto;translate:none;text-align:center;bottom:23cqh;font-size:7.6cqw}
+  .sns .stagedir,.sns .stagedir.aside{left:8%;right:8%;width:auto;text-align:center;top:16.5cqh;font-size:4.2cqw}
+  .sns .bbam{padding-bottom:23cqh;font-size:23cqw}
+  .sns .person{grid-template-rows:auto auto;align-content:start;gap:1.8cqh;padding:14cqh 6cqw 0}
+  .sns .poster{width:30cqh}
+  .sns .poster .logo .title{font-size:6.4cqw}
+  .sns .poster .vline{font-size:3.7cqw}
+  .sns .who .role{font-size:3.3cqw}
+  .sns .who h2{font-size:10cqw}
+  .sns .who p{font-size:4.2cqw;line-height:1.65}
+  .sns .copy{font-size:7.6cqw}
+  .sns .small{font-size:3.5cqw;letter-spacing:.08em}
+  .sns .next .tag{top:17cqh;font-size:5cqw}
+  .sns .next .line{font-size:6.8cqw;left:6%;right:6%}
+  .sns .phone{width:84cqw}
+  .sns .phone .from{font-size:3.3cqw}
+  .sns .phone .msg{font-size:5.4cqw}
+  .sns .hook .center{justify-content:flex-end;padding-bottom:22cqh}
+  .sns .hook .title{font-size:14.5cqw}
+  .capture #bar,.capture #cover{display:none!important}
+  .capture .mark{transition:none}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="환승역의 비밀 홍보영상">
+  <div id="shots"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div id="flash"></div>
+  <div id="fade"></div>
+  <div id="bug" class="mark" aria-hidden="true"><span class="title">환승역의 비밀</span><small>제1화</small></div>
+  <div id="ai" class="mark">AI 생성 이미지</div>
+
+  <div id="bar" class="hide">
+    <button id="btnPlay" type="button" aria-label="재생/일시정지"></button>
+    <input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="재생 위치">
+    <span id="time">0:00</span>
+    <button id="btnMute" type="button" aria-label="소리 켜기/끄기"></button>
+    <button id="btnFull" type="button" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+  </div>
+
+  <div id="cover">
+    <div class="cam" data-cam='{"src":1,"land":[[768,432,1.02]],"port":[[640,380,640]]}'></div>
+    <div class="shade"></div>
+    <h1 class="title">환승역의 비밀</h1>
+    <p class="ep">제1화 「흐린 날, 지하철에서 운명을 갈아타다」</p>
+    <button id="play" type="button">▶ 홍보영상 재생</button>
+    <p class="notice">이 작품은 일기를 바탕으로 지어낸 허구이며, 등장하는 인물·단체·사건은 실제와 관계가 없습니다.<br>장면 이미지는 AI로 생성했어요 (gpt-image-2.5-flare, Figma).<br>🔊 소리가 나옵니다.</p>
+  </div>
+</main>
+
+<script id="images" type="application/json">{"1": "scene1.jpg", "2": "scene2.jpg", "3": "scene3.jpg", "4": "scene4.jpg", "5": "scene5.jpg"}</script>
+<script>
+"use strict";
+const IMG = JSON.parse(document.getElementById("images").textContent);
+const SNS = /(^|[#?&])sns\b/.test(location.hash + location.search);
+if (SNS) document.body.classList.add("sns");
+const W0 = 1536, H0 = 864;
+
+/* ───────── 장면 만들기 도우미 ─────────
+   cam(번호, 가로화면 카메라, 세로화면 카메라)
+     가로: [중심x, 중심y, 확대배율]  (시작, 끝)
+     세로: [중심x, 중심y, 보여줄 가로폭(px)]  (시작, 끝)
+   좌표는 원본 이미지(1536×864) 기준입니다.                                    */
+const cam = (src, land, port, extra = "", sns) =>
+  `<div class="cam" data-cam='${JSON.stringify({ src, land, port, sns })}'></div><div class="grade ${extra}"></div>`;
+/* at: 장면 시작 후 몇 초에 나타나는지, out: 몇 초에 사라지는지, fx: 등장 효과 */
+const el = (cls, html, at = 0, out = null, fx = "rise") =>
+  `<div class="${cls}" data-at="${at}"${out === null ? "" : ` data-out="${out}"`} data-fx="${fx}">${html}</div>`;
+const sub = (who, line, at, out) => el("sub", `<b>${who}</b>${line}`, at, out);
+const punch = (who, line, at, out, fx = "rise") => el("punch", `<b>${who}</b>${line}`, at, out, fx);
+const card = (inner) => `<div class="velvet"></div><div class="center">${inner}</div>`;
+
+const person = (p) => `
+  <div class="wall" style="background:radial-gradient(80% 90% at 30% 40%, ${p.c1}, ${p.c2} 72%)"></div>
+  <div class="poster" data-at="0" data-fx="poster">
+    <div class="cam" data-cam='${JSON.stringify({ src: p.src, face: p.face })}'></div>
+    <div class="vline" data-at="0.55" data-fx="fade">${p.line}</div>
+    <div class="logo"><span class="title">환승역의 비밀</span><small>제1화</small></div>
+  </div>
+  <div class="who">
+    <div class="role" data-at="0.25" data-fx="rise">${p.role}</div>
+    <h2 data-at="0.4" data-fx="rise">${p.name}</h2>
+    <p data-at="0.65" data-fx="rise">${p.desc}</p>
+  </div>`;
+
+/* ───────── 장면 목록(SHOTS) ───────── */
+const SHOTS = [
+  /* 0. 안내 */
+  { d: 4, mood: "quiet", html: `<div class="black"></div><div class="center">
+      ${el("small", "이 작품은 일기를 바탕으로 지어낸 <b>허구</b>이며,<br>등장하는 인물·단체·사건은 실제와 관계가 없습니다.", 0.3, null, "fade")}
+      <div class="rule" data-at="0.9" data-fx="fade"></div>
+      ${el("small", "장면 이미지는 AI로 생성했어요<br>(gpt-image-2.5-flare, Figma)", 1.1, null, "fade")}
+    </div>` },
+
+  /* 1. 지하철 */
+  { d: 5.4, mark: true, mood: "calm", sfx: [[0, "train"]], html:
+      cam(1, [[768,470,1.18],[768,400,1.02]], [[430,370,520],[560,350,600]], "cold") +
+      el("stagedir", "2026년 11월 28일 · 하늘은 잔뜩 흐리다", 0.3, 5.0, "fade") +
+      sub("소라 (내레이션)", "그저 평범한 하루가 될 줄 알았다.", 0.5, 2.8) +
+      sub("소라 (내레이션)", "그 남자를 만나기 전까지는.", 3.0, 5.4) },
+
+  /* 2. 급정거 — 같은 장면 세 번 */
+  { d: 0.9, mark: true, mood: "hit", flash: .75, sfx: [[0, "brake"], [0, "boom"]], html:
+      cam(1, [[620,380,1.55],[620,380,1.66]], [[460,350,430],[460,350,400]]) + el("punch", "<b>급정거!</b>끼이익—", 0, null, "slam") },
+  { d: 0.8, mark: true, mood: "hit", flash: .55, sfx: [[0, "boom"]], html:
+      cam(1, [[800,300,1.9],[790,300,2.02]], [[790,270,430],[790,270,400]]) + el("punch", "<b>다른 각도</b>끼이익—", 0, null, "slam") },
+  { d: 1.0, mark: true, mood: "hit", flash: .55, sfx: [[0, "boom"]], html:
+      cam(1, [[700,430,1.22],[690,430,1.3]], [[640,400,700],[640,400,650]]) + el("punch", "<b>또 다른 각도</b>끼이이익—", 0, null, "slam") },
+
+  /* 3. 대화 */
+  { d: 5.2, mark: true, mood: "romance", html:
+      cam(1, [[640,360,1.34],[700,340,1.5]], [[620,340,640],[700,330,600]], "warm") +
+      sub("소라", "열차가 흔들렸잖아요!", 0.2, 1.7) +
+      punch("도진", "내 인생을 흔들어 놓고,<br>열차 탓을 하시겠다?", 1.9, 5.2) },
+
+  /* 4. 목걸이 */
+  { d: 4.2, mark: true, mood: "tension", sfx: [[0, "chime"]], html:
+      cam(1, [[690,680,2.35],[730,660,2.1]], [[900,650,520],[900,650,560]], "warm", [[900,690,540,.45],[900,690,470,.46]]) +
+      el("stagedir", "가방에서 떨어진 낡은 반쪽짜리 목걸이", 0.2, 4.0, "fade") +
+      el("punch aside", "<b>도진</b>그 목걸이…<br>어디서 났어?", 0.9, 4.2) },
+
+  /* 5. 카피 */
+  { d: 3.0, dust: 1, mood: "rise", sfx: [[0, "swell"]], html: card(
+      el("copy", "평범한 첫 수업 날,<br>운명이 환승했다", 0.25, null, "bloom")) },
+
+  /* 6~10. 인물 소개 */
+  { d: 3.4, mood: "theme", sfx: [[0, "whoosh"]], cls: "person", html: person({
+      src: 5, face: [[262,330,610],[250,300,540]], c1: "#6d5636", c2: "#171009",
+      role: "주인공", name: "한소라", line: "저 내려야 해요!",
+      desc: "하버스쿨 부트 캠프에 처음 참석한다.<br>평범해 보이지만, 본인만 모르는<br>출생의 비밀이 있다." }) },
+  { d: 3.4, mood: "theme", sfx: [[0, "whoosh"]], cls: "person", html: person({
+      src: 1, face: [[890,385,760],[865,340,660]], c1: "#243a66", c2: "#070b18",
+      role: "지하철의 남자", name: "차도진", line: "너 대체 누구야?",
+      desc: "재벌 3세인데<br>굳이 지하철을 탄다." }) },
+  { d: 3.4, mood: "theme", sfx: [[0, "whoosh"]], cls: "person", html: person({
+      src: 2, face: [[435,430,850],[435,350,700]], c1: "#8c1a28", c2: "#22040a",
+      role: "부트 캠프 수강생", name: "오세라", line: "네가 한소라니?",
+      desc: "첫날부터 소라를 노려본다.<br>이유는 아무도 모른다." }) },
+  { d: 3.4, mood: "theme", sfx: [[0, "whoosh"]], cls: "person", html: person({
+      src: 4, face: [[245,360,690],[220,300,580]], c1: "#1f4a4a", c2: "#061213",
+      role: "부트 캠프 강사", name: "윤 강사", line: "더는 숨길 수 없겠군",
+      desc: "20년 전의<br>진실을 알고 있다." }) },
+  { d: 3.4, mood: "theme", sfx: [[0, "whoosh"]], cls: "person", html: person({
+      src: 3, face: [[245,390,720],[235,330,600]], c1: "#542467", c2: "#130619",
+      role: "차도진의 어머니", name: "박 여사", line: "그 애한테서 떨어져!",
+      desc: "어디든 갑자기 나타난다.<br>손에는 늘 물컵이 있다." }) },
+
+  /* 11. 카피 */
+  { d: 2.8, dust: 1, mood: "rise", sfx: [[0, "swell"]], html: card(
+      el("copy", "반쪽짜리 목걸이,<br>20년 동안 닫혀 있던 비밀", 0.2, null, "bloom")) },
+
+  /* 12. 세라 */
+  { d: 5.4, mark: true, mood: "tension", html:
+      cam(2, [[640,330,1.18],[480,260,1.6]], [[440,300,560],[440,230,440]]) +
+      sub("세라", "넌 항상 그래.<br>아무것도 모르는 얼굴로 남의 걸 빼앗지.", 0.2, 2.9) +
+      sub("소라", "우리 오늘 처음 만났잖아요.", 3.0, 4.1) +
+      punch("세라", "그러니까 더 괘씸한 거야!", 4.1, 5.4, "slam") },
+
+  /* 13. 출석 */
+  { d: 4.8, mark: true, mood: "tension", html:
+      `<div class="wall" style="background:radial-gradient(80% 90% at 30% 45%,#1f4a4a,#061213 72%)"></div>
+       <div class="insert"><div class="cam" data-cam='{"src":3,"face":[[1394,320,570],[1396,305,535]],"sns":[[1334,330,720],[1340,322,700]]}'></div></div><div class="grade"></div>` +
+      el("stagedir aside", "펜이 바닥에 닿기까지 12초", 0.2, 4.6, "fade") +
+      el("sub aside", "<b>윤 강사</b>한… 소라?", 0.2, 1.4) +
+      el("sub aside", "<b>윤 강사 <i>(혼잣말)</i></b>닮았어. 20년 전,<br>비 오기 직전의 흐린 그날…<br>그 아이와.", 1.5, 4.8) },
+
+  /* 14. 물벼락 */
+  { d: 2.6, mark: true, mood: "hit", flash: .8, sfx: [[0, "splash"], [0, "boom"]], html:
+      cam(3, [[600,380,1.45],[660,390,1.18]], [[480,350,660],[560,360,760]]) +
+      punch("박 여사", "도진아,<br>그 애한테서 떨어져!", 0.1, 2.6, "slam") },
+  { d: 4.2, mark: true, mood: "tension", html:
+      cam(3, [[790,380,1.35],[820,300,1.75]], [[790,340,520],[810,250,430]]) +
+      el("stagedir", "젖은 앞머리를 넘기며", 0.1, 1.5, "fade") +
+      punch("도진", "이 목걸이의<br class='v'> 나머지 반쪽…<br>왜 어머니 금고에<br class='v'> 있었죠?", 0.5, 4.2) },
+
+  /* 15. 암전 */
+  { d: 1.8, mood: "stop", sfx: [[0.25, "bbam"]], html: `<div class="black"></div><div class="center">
+      ${el("copy", "<span style='font-size:1.8em'>“뭐라고?!”</span>", 0.25, null, "slam")}${el("small", "일동", 0.6, null, "fade")}</div>` },
+
+  /* 16. 친자 확인 */
+  { d: 4.8, mark: true, mood: "tension", sfx: [[0, "boom"]], html:
+      cam(4, [[330,430,1.75],[480,420,1.28]], [[240,420,470],[420,400,700]], "cold") +
+      el("center", `<div class="envelope">친자 확인</div>`, 0.4, 1.8, "slam") +
+      sub("윤 강사", "더는 숨길 수 없겠군. 소라 양, 당신은…", 1.9, 3.2) +
+      sub("세라", "말하지 마요!<br class='v'> 그 자리는 원래 내 거야!", 3.3, 4.8) },
+  { d: 4.0, mark: true, mood: "stop", sfx: [[1.5, "bbam"]], html:
+      cam(4, [[840,330,1.5],[845,300,2.0]], [[845,320,520],[845,280,400]], "cold") +
+      sub("소라", "대체 무슨 자리요? 부트 캠프 자리요?", 0.1, 1.4) +
+      punch("윤 강사", "아니. 차성그룹의<br>유일한 상속녀 자리.", 1.5, 4.0, "slam") },
+
+  /* 17. 클로즈업 행진 */
+  { d: 0.7, mark: true, mood: "hit", flash: .3, sfx: [[0, "boom"]], html: cam(4, [[838,265,3.0],[838,265,3.15]], [[838,270,290],[838,270,270]], "", [[840,300,360],[840,300,340]]) + el("sub", "<b>클로즈업</b>소라", 0, null, "fade") },
+  { d: 0.7, mark: true, mood: "hit", flash: .3, sfx: [[0, "boom"]], html: cam(4, [[1140,170,3.0],[1140,170,3.15]], [[1140,175,300],[1140,175,280]], "", [[1140,200,340],[1140,200,320]]) + el("sub", "<b>클로즈업</b>도진", 0, null, "fade") },
+  { d: 0.7, mark: true, mood: "hit", flash: .3, sfx: [[0, "boom"]], html: cam(4, [[1355,420,2.8],[1355,420,2.95]], [[1360,420,340],[1360,420,320]], "", [[1370,440,350],[1370,440,330]]) + el("sub", "<b>클로즈업</b>박 여사", 0, null, "fade") },
+  { d: 1.6, mood: "stop", sfx: [[0, "bbam"]], html: `<div class="black"></div><div class="center">
+      <svg class="silhouette" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="20" fill="#3a3a44"/><path d="M26 36q24-26 48 0l3 6H23z" fill="#55596a"/><rect x="21" y="40" width="58" height="5" rx="2.5" fill="#6b7085"/><path d="M14 100q4-27 36-27t36 27z" fill="#3a3a44"/></svg>
+      <div class="copy">아무 상관 없는<br>경비 아저씨</div></div>` },
+
+  /* 18. 쓰러짐 */
+  { d: 5.0, mark: true, mood: "tension", html:
+      cam(4, [[1090,250,1.7],[1120,310,1.75]], [[1140,230,420],[1140,230,400]], "cold") +
+      punch("도진", "그럼 나는…<br>나는 누구란 말입니까!", 0.1, 2.6, "slam") +
+      sub("박 여사", "그건…", 2.7, 3.7) +
+      el("stagedir", "박 여사, 뒷목을 잡고 쓰러지다", 3.7, null, "fade"),
+    fall: [3.6, [[1340,410,1.9],[1360,520,2.1]], [[1360,420,430],[1365,520,430]]] },
+
+  /* 19. 저녁 지하철 */
+  { d: 5.0, mark: true, mood: "quiet", sfx: [[0, "train"]], html:
+      cam(5, [[500,320,1.75],[470,305,1.9]], [[330,330,620],[290,290,520]], "cold") +
+      sub("소라 (내레이션)", "나는 오늘, 처음으로 지하철을 타고<br>하버스쿨 부트 캠프에 갔다.", 0.3, 3.0) +
+      sub("소라 (내레이션)", "일기에는 딱 그렇게만 쓰기로 했다.", 3.1, 5.0) },
+
+  /* 20. 문자 */
+  { d: 4.0, mark: true, mood: "stop", sfx: [[0.3, "ding"], [0.8, "ding"]], html:
+      cam(5, [[420,345,1.8],[430,345,1.9]], [[440,420,520],[450,430,480]], "cold") +
+      el("phone", `<div class="from"><span>발신자 표시 없음</span><span>지금</span></div><div class="msg">집에 가지 마.<br>네 엄마는 네 엄마가 아니야.</div>`, 0.3, null, "pop") },
+
+  /* 21. 안녕, 언니 */
+  { d: 4.8, mark: true, mood: "stop", sfx: [[0, "heart"], [1.0, "heart"], [2.0, "heart"]], html:
+      cam(5, [[1100,330,1.35],[1270,240,2.5]], [[1270,330,620],[1285,240,330]], "cold", [[1270,330,620],[1295,250,380]]) +
+      el("stagedir", "맞은편의 여자가 천천히 선글라스를 벗는다.<br>눈 밑에, 점 하나.", 0.2, 2.7, "fade") +
+      punch("점 있는 여자", "안녕, 언니.", 2.8, 4.8) },
+  { d: 1.6, mark: true, mood: "stop", flash: .85, sfx: [[0, "bbam"], [0, "boom"]], html:
+      cam(5, [[1275,240,2.7],[1285,235,3.0]], [[1285,240,330],[1295,235,290]], "cold", [[1298,248,375],[1302,244,345]]) +
+      el("bbam", "빠밤―!!", 0, null, "slam") },
+
+  /* 22. 타이틀 */
+  { d: 4.8, dust: 2, mood: "finale", sfx: [[0, "swell"], [0.4, "chime"]], html: card(
+      el("small", "막장 드라마", 0.3, null, "fade") +
+      el("title xl", "환승역의 비밀", 0.4, null, "bloom") +
+      `<div class="rule" data-at="1.1" data-fx="fade"></div>` +
+      el("small", "제1화 「흐린 날, 지하철에서 운명을 갈아타다」", 1.3, null, "rise")) },
+
+  /* 23. 다음 화 예고 */
+  { d: 3.0, mark: true, mood: "preview", cls: "next", flash: .5, sfx: [[0, "whoosh"], [0, "boom"]], html:
+      cam(5, [[1250,280,1.7],[1260,270,1.9]], [[1270,300,480],[1275,280,430]], "cold") + `<div class="black" style="opacity:.42"></div>` +
+      `<div class="tag">다음 화 예고</div>` + el("line", "“내가 진짜 한소라야!”<br>점 하나로 뒤바뀐 자매", 0.2, null, "rise") },
+  { d: 3.0, mark: true, mood: "preview", cls: "next", sfx: [[0, "whoosh"], [0, "boom"]], html:
+      cam(4, [[1330,420,1.8],[1300,430,2.0]], [[1355,420,450],[1350,430,420]], "warm") + `<div class="black" style="opacity:.42"></div>` +
+      `<div class="tag">다음 화 예고</div>` + el("line", "쓰러진 박 여사,<br>병실에서 몰래 갈비를 뜯다", 0.2, null, "rise") },
+  { d: 3.2, mark: true, mood: "preview", cls: "next", sfx: [[0, "whoosh"], [0, "boom"]], html:
+      cam(2, [[460,260,1.7],[450,240,1.9]], [[440,240,470],[440,230,430]]) + `<div class="black" style="opacity:.42"></div>` +
+      `<div class="tag">다음 화 예고</div>` + el("line", "세라의 충격 고백<br>“사실 나도<br class='v'> 부트 캠프 처음이야”", 0.2, null, "rise") },
+  { d: 3.4, mark: true, mood: "preview", cls: "next", sfx: [[0, "whoosh"], [0, "boom"]], html:
+      cam(3, [[768,432,1.12],[768,400,1.0]], [[1140,330,520],[1160,300,470]], "cold") + `<div class="black" style="opacity:.48"></div>` +
+      `<div class="tag">다음 화 예고</div>` + el("line", "부트 캠프 둘째 날,<br>과연 소라는<br class='v'> <span style='color:var(--gold)'>출석</span>할 수 있을까?", 0.2, null, "rise") },
+
+  /* 24. 엔딩 */
+  { d: 7.5, mark: false, ai: true, dust: 1, mood: "finale", sfx: [[0.2, "chime"]], html:
+      cam(5, [[768,330,1.5],[768,360,1.28]], [[760,250,600],[760,300,680]], "cold") + `<div class="black" style="opacity:.5"></div>
+      <div class="center">
+        ${el("title end", "환승역의 비밀", 0.2, null, "bloom")}
+        ${el("copy", "<span style='font-size:.62em'>— 제2화에서 계속 —</span>", 0.9, null, "rise")}
+        <div class="countdown" data-at="1.7" data-fx="fade"><div>??<small>일</small></div><div>??<small>시간</small></div><div>??<small>분</small></div><div>??<small>초</small></div></div>
+        ${el("small", "제2화 공개일 미정", 2.0, null, "fade")}
+        <div class="rule" data-at="2.6" data-fx="fade"></div>
+        ${el("small", "<span style='letter-spacing:.02em;opacity:.85'>이 작품은 일기를 바탕으로 지어낸 허구이며,<br>등장하는 인물·단체·사건은 실제와 관계가 없습니다.<br>장면 이미지: AI 생성 (gpt-image-2.5-flare, Figma)</span>", 2.8, null, "fade")}
+      </div>` },
+];
+
+if (SNS) SHOTS[0] = { d: 3.5, mark: false, ai: true, nofade: true, mood: "quiet", cls: "hook", sfx: [[0, "boom"]], html:
+  cam(1, [[768,432,1.1]], [[640,380,640],[660,370,590]]) + `<div class="center">
+    ${el("small", "막장 드라마 · 제1화", -2, null, "fade")}
+    ${el("title", "환승역의 비밀", -2, null, "fade")}
+    <div class="rule"></div>
+    ${el("small", "일기를 바탕으로 지어낸 <b>허구</b>이며<br>실제 인물·단체·사건과 관계가 없습니다.<br>장면 이미지는 AI 생성<br>(gpt-image-2.5-flare, Figma)", -2, null, "fade")}
+  </div>` };
+
+/* ───────── 화면 구성 ───────── */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const stage = $("#stage"), shotsBox = $("#shots");
+let total = 0;
+for (const s of SHOTS) {
+  const node = document.createElement("section");
+  node.className = "shot " + (s.cls || "");
+  node.innerHTML = s.html;
+  shotsBox.appendChild(node);
+  s.node = node;
+  s.start = total;
+  total += s.d;
+  s.items = $$("[data-at]", node).map(e => ({ e, at: +e.dataset.at, out: e.dataset.out ? +e.dataset.out : null, fx: e.dataset.fx }));
+}
+
+/* 이미지가 안 보일 때: 어떤 파일을 확인해야 하는지 화면에 알려줌 */
+const missing = new Set();
+document.addEventListener("error", e => {
+  if (e.target.tagName !== "IMG") return;
+  missing.add(e.target.getAttribute("src"));
+  const box = document.getElementById("imgerr") || stage.appendChild(Object.assign(document.createElement("div"), { id: "imgerr" }));
+  box.textContent = "이미지가 안 보여요: " + [...missing].sort().join(", ") + " 파일이 index.html과 같은 폴더에 있는지 확인해 주세요.";
+}, true);
+
+function setupCam(c) {
+  const cfg = JSON.parse(c.dataset.cam);
+  c.innerHTML = (cfg.face ? "" : `<img class="bg" alt="" src="${IMG[cfg.src]}">`) + `<img class="fg" alt="" src="${IMG[cfg.src]}">`;
+  c._cfg = cfg;
+  c._fg = $(".fg", c);
+}
+$$(".cam").forEach(setupCam);
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const out3 = p => 1 - Math.pow(1 - p, 3);
+
+/* 카메라: 보고 싶은 지점이 화면 가운데 오도록 이미지를 옮기고 확대 */
+function drawCam(c, p, override) {
+  const cfg = c._cfg, W = c.clientWidth, H = c.clientHeight;
+  if (!W || !H) return;
+  const cover = Math.max(W / W0, H / H0);
+  const portrait = !cfg.face && stage.clientWidth <= stage.clientHeight;
+  const keys = override ? (portrait ? override.port : override.land) : (SNS && cfg.sns) || cfg.face || (portrait ? cfg.port : cfg.land);
+  const a = keys[0], b = keys[1] || keys[0];
+  const x = lerp(a[0], b[0], p), y = lerp(a[1], b[1], p);
+  let z = lerp(a[2], b[2], p);
+  if (SNS && portrait && !cfg.sns) z = Math.max(z, 460);      // 따로 지정하지 않으면 원본 폭 460px보다 더 확대하지 않음
+  let scale, anchorY = .5, boxed = false;
+  if (cfg.face) scale = Math.max(H / z, cover);        // z = 보여줄 세로 높이
+  else if (portrait) {                                 // z = 보여줄 가로폭
+    scale = W / z;
+    if (H0 * scale < H) { boxed = true; anchorY = .45; }
+  } else scale = cover * z;                            // z = 확대배율
+  const iw = W0 * scale, ih = H0 * scale;
+  const tx = clamp(W / 2 - x * scale, W - iw, 0);
+  let ty = boxed ? H * anchorY - ih / 2 : clamp(H * anchorY - y * scale, H - ih, 0);
+  if (SNS && a[3] !== undefined) { boxed = true; ty = H * a[3] - y * scale; }
+  c.classList.toggle("boxed", boxed);
+  c._fg.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+}
+
+/* 글자·카드 등장 효과 */
+function drawItem(it, local) {
+  const t = local - it.at;
+  const gone = it.out !== null && local >= it.out;
+  if (t < 0 || gone) { it.e.style.opacity = 0; return; }
+  const dur = { slam: .28, bloom: 1.5, poster: .7, pop: .4, fade: .7, rise: .6 }[it.fx] || .6;
+  const p = clamp(t / dur, 0, 1), q = out3(p);
+  let o = p, tr = "", filter = "";
+  if (it.fx === "rise") tr = `translateY(${(1 - q) * 18}px)`;
+  if (it.fx === "slam") { o = Math.min(1, p * 2); tr = `scale(${1 + (1 - q) * .35})`; }
+  if (it.fx === "pop") tr = `scale(${.9 + .1 * q})`;
+  if (it.fx === "bloom") { tr = `scale(${.94 + .06 * q + t * .006})`; if (p < 1) filter = `blur(${(1 - q) * 10}px)`; }
+  if (it.fx === "poster") tr = `translateY(${(1 - q) * 30}px) scale(${.97 + .03 * q})`;
+  if (it.out !== null) o *= clamp((it.out - local) / .25, 0, 1);
+  it.e.style.opacity = o;
+  it.e.style.transform = tr;
+  if (it.fx === "bloom" && !it.e.classList.contains("title")) it.e.style.filter = filter;
+}
+
+/* 금가루 */
+const dustCv = $("#dust"), dg = dustCv.getContext("2d");
+const MOTES = Array.from({ length: 90 }, (_, i) => {
+  const r = n => { const v = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+  return { x: r(1), y: r(2), s: .5 + r(3) * 2.2, v: .012 + r(4) * .04, ph: r(5) * 6.28 };
+});
+function drawDust(level, T) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.round(stage.clientWidth * dpr), h = Math.round(stage.clientHeight * dpr);
+  if (dustCv.width !== w || dustCv.height !== h) { dustCv.width = w; dustCv.height = h; }
+  dg.clearRect(0, 0, w, h);
+  if (!level) return;
+  const n = level > 1 ? MOTES.length : 45;
+  for (let i = 0; i < n; i++) {
+    const m = MOTES[i];
+    const x = (m.x + Math.sin(T * .6 + m.ph) * .012) * w;
+    const y = ((((m.y - T * m.v) % 1) + 1) % 1) * h;
+    const tw = .25 + .75 * Math.abs(Math.sin(T * 1.6 + m.ph));
+    dg.fillStyle = `rgba(255,222,150,${.55 * tw})`;
+    dg.beginPath(); dg.arc(x, y, m.s * dpr, 0, 6.283); dg.fill();
+  }
+}
+
+let current = -1;
+function render(T) {
+  let i = SHOTS.findIndex(s => T < s.start + s.d);
+  if (i < 0) i = SHOTS.length - 1;
+  const s = SHOTS[i], local = clamp(T - s.start, 0, s.d);
+  if (i !== current) {
+    SHOTS.forEach((o, k) => o.node.classList.toggle("on", k === i));
+    current = i;
+  }
+  const falling = s.fall && local >= s.fall[0];
+  $$(".cam", s.node).forEach(c => {
+    if (falling) {
+      const p = out3(clamp((local - s.fall[0]) / (s.d - s.fall[0]), 0, 1));
+      drawCam(c, p, { land: s.fall[1], port: s.fall[2] });
+      c.style.rotate = `${p * 7}deg`; c.style.scale = `${1 + p * .16}`;
+    } else {
+      c.style.rotate = ""; c.style.scale = "";
+      drawCam(c, c._cfg.face ? out3(local / s.d) : ease(local / s.d));
+    }
+  });
+  s.items.forEach(it => drawItem(it, local));
+  // 급정거·빠밤 흔들림
+  const shake = s.mood === "hit" && local < .35 ? (1 - local / .35) * 9 : 0;
+  s.node.style.translate = shake ? `${Math.sin(local * 90) * shake}px ${Math.cos(local * 73) * shake * .6}px` : "";
+  $("#flash").style.opacity = s.flash ? s.flash * clamp(1 - local / .3, 0, 1) : 0;
+  // 안내·카드 장면은 검은 화면에서 부드럽게 들어오고 나감
+  const soft = !s.mark || s.cls === "person";
+  const last = i === SHOTS.length - 1;
+  $("#fade").style.opacity = soft ? Math.max(s.nofade ? 0 : clamp(1 - local / .35, 0, 1), last ? 0 : clamp(1 - (s.d - local) / .3, 0, 1)) : 0;
+  $("#bug").style.opacity = s.mark ? 1 : 0;
+  $("#ai").style.opacity = (s.mark || s.cls === "person" || s.ai) ? 1 : 0;
+  drawDust(s.dust, T);
+}
+
+/* ───────── 소리 (직접 합성, 외부 음원 없음) ───────── */
+let ac = null, master = null, noiseBuf = null, muted = false;
+let clock = null;                       // 오프라인 합성 때 소리를 놓을 시각(초)
+const audioNow = () => clock ?? ac.currentTime;
+function initAudio() {
+  if (ac) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  buildAudio(new AC());
+}
+function buildAudio(context) {
+  ac = context;
+  const comp = ac.createDynamicsCompressor();
+  master = ac.createGain();
+  master.gain.value = muted ? 0 : .55;
+  master.connect(comp); comp.connect(ac.destination);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function tone(freq, { type = "sine", dur = 1, vol = .2, attack = .01, delay = 0, slide = 0, cut = 0 } = {}) {
+  const t = audioNow() + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (cut) { const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cut; o.connect(f); f.connect(g); }
+  else o.connect(g);
+  g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise({ dur = 1, vol = .2, from = 800, to = 800, type = "bandpass", attack = .02 } = {}) {
+  const t = audioNow(), src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = noiseBuf; src.loop = true;
+  f.type = type; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t + dur + .05);
+}
+const SFX = {
+  boom:  () => { tone(110, { dur: .8, vol: .7, slide: 35 }); noise({ dur: .25, vol: .2, from: 500, to: 90, type: "lowpass" }); },
+  whoosh:() => noise({ dur: .7, vol: .12, from: 300, to: 4000, attack: .3 }),
+  swell: () => { noise({ dur: 2.2, vol: .07, from: 400, to: 6000, attack: 1.6 }); [220, 277.2, 329.6, 440].forEach(f => tone(f, { type: "sawtooth", dur: 3, vol: .035, attack: 1.2, cut: 1600 })); },
+  chime: () => [1318.5, 1760, 2093, 2637].forEach((f, i) => tone(f, { dur: 1.6, vol: .07, delay: i * .09 })),
+  ding:  () => { tone(1568, { dur: .25, vol: .2 }); tone(2093, { dur: .5, vol: .16, delay: .12 }); },
+  heart: () => { tone(62, { dur: .22, vol: .75 }); tone(55, { dur: .3, vol: .55, delay: .24 }); },
+  brake: () => { tone(2400, { type: "sawtooth", dur: .9, vol: .06, slide: 1500, cut: 3500 }); noise({ dur: .9, vol: .1, from: 4000, to: 1800 }); },
+  train: () => { noise({ dur: 3.5, vol: .1, from: 160, to: 120, type: "lowpass", attack: .8 }); [0, .22, 1.1, 1.32].forEach(d => tone(90, { dur: .12, vol: .16, delay: d })); },
+  splash:() => { noise({ dur: .8, vol: .4, from: 5000, to: 900, attack: .005 }); noise({ dur: 1.2, vol: .12, from: 2500, to: 600 }); },
+  bbam:  () => [[0, .22], [.27, 1.3]].forEach(([delay, dur]) => [146.8, 174.6, 220, 293.7].forEach(f => tone(f, { type: "sawtooth", dur, vol: .11, delay, cut: 2600 }))),
+};
+/* 배경음: 단조 4마디 반복 (A단조 – F – D단조 – E) */
+const CHORDS = [[220, 261.6, 329.6], [174.6, 220, 261.6], [146.8, 174.6, 220], [164.8, 207.7, 246.9]];
+const BEAT = .6;
+function music(beat, mood) {
+  if (mood === "stop" || mood === "hit") return;
+  const chord = CHORDS[Math.floor(beat / 4) % 4], step = beat % 4;
+  const big = mood === "theme" || mood === "finale" || mood === "preview" || mood === "rise";
+  if (step === 0) {
+    chord.forEach(f => tone(f, { type: "sawtooth", dur: BEAT * 4.4, vol: big ? .028 : .016, attack: .7, cut: big ? 1400 : 800 }));
+    tone(chord[0] / 2, { dur: BEAT * 4, vol: .16, attack: .08 });
+  }
+  const arp = [chord[0] * 2, chord[1] * 2, chord[2] * 2, chord[1] * 2];
+  tone(arp[step], { type: "triangle", dur: 1.1, vol: mood === "quiet" ? .07 : .1 });
+  if (big) tone(arp[(step + 2) % 4] * 2, { type: "triangle", dur: .6, vol: .035, delay: BEAT / 2 });
+  if (mood === "tension") { tone(58, { dur: .18, vol: .3 }); tone(58, { dur: .18, vol: .18, delay: BEAT / 2 }); }
+  if (mood === "preview" || mood === "theme") tone(80, { dur: .2, vol: .22, slide: 45 });
+}
+
+const CUES = SHOTS.flatMap(s => (s.sfx || []).map(([off, name]) => ({ t: s.start + off, name })));
+function playSound(prev, now) {
+  if (!ac || muted || ac.state !== "running") return;
+  CUES.forEach(c => { if (c.t >= prev && c.t < now) SFX[c.name](); });
+  const b0 = Math.ceil(prev / BEAT), b1 = Math.ceil(now / BEAT);
+  for (let b = b0; b < b1; b++) {
+    const s = SHOTS.find(o => b * BEAT < o.start + o.d);
+    if (s) music(b, s.mood);
+  }
+}
+
+/* 영상 파일로 만들 때: 처음부터 끝까지의 소리를 한 번에 합성 (재생하지 않은 상태에서만 호출) */
+async function renderAudio(rate = 48000) {
+  const off = new OfflineAudioContext(1, Math.ceil(total * rate), rate);
+  buildAudio(off);
+  for (const c of CUES) { clock = c.t; SFX[c.name](); }
+  for (let b = 0; b * BEAT < total; b++) {
+    const s = SHOTS.find(o => b * BEAT < o.start + o.d);
+    if (s) { clock = b * BEAT; music(b, s.mood); }
+  }
+  const buf = await off.startRendering();
+  clock = null; ac = null; master = null;
+  return buf.getChannelData(0);
+}
+
+/* ───────── 재생 조작 ───────── */
+const ICON = {
+  play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+  again: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z"/></svg>',
+  sound: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm12-1v8a4.5 4.5 0 000-8z"/></svg>',
+  mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm11 .4L15.4 8l2.600 2.600L20.600 8 22 9.400 19.400 12l2.600 2.600-1.400 1.400-2.600-2.600-2.600 2.600-1.400-1.400 2.600-2.600z"/></svg>',
+};
+const bar = $("#bar"), seek = $("#seek"), cover = $("#cover");
+let T = 0, playing = false, started = false, lastTick = 0, hideTimer = 0;
+seek.max = total.toFixed(1);
+
+const fmt = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, "0")}`;
+function refreshUI() {
+  seek.value = T;
+  $("#time").textContent = `${fmt(T)} / ${fmt(total)}`;
+}
+function icons() {
+  $("#btnPlay").innerHTML = playing ? ICON.pause : T >= total ? ICON.again : ICON.play;
+  $("#btnMute").innerHTML = muted ? ICON.mute : ICON.sound;
+}
+function poke() {
+  if (!started) return;
+  bar.classList.remove("hide");
+  clearTimeout(hideTimer);
+  if (playing) hideTimer = setTimeout(() => bar.classList.add("hide"), 2400);
+}
+function play() {
+  if (!started) { started = true; cover.style.display = "none"; }
+  initAudio();
+  if (ac) ac.resume();
+  if (T >= total) T = 0;
+  playing = true; lastTick = performance.now();
+  icons(); poke();
+}
+function pause() {
+  playing = false;
+  if (ac) ac.suspend();
+  icons(); poke();
+}
+const toggle = () => playing ? pause() : play();
+function jump(v) {
+  T = clamp(v, 0, total);
+  if (!started) { started = true; cover.style.display = "none"; }
+  render(T); refreshUI(); icons(); poke();
+}
+function tick(now) {
+  if (playing) {
+    const dt = Math.min(.25, Math.max(0, (now - lastTick) / 1000));
+    lastTick = now;
+    const prev = T;
+    T = Math.min(total, T + dt);
+    playSound(prev, T);
+    render(T); refreshUI();
+    if (T >= total) { playing = false; icons(); poke(); setTimeout(() => ac && !playing && ac.suspend(), 2500); }
+  }
+  requestAnimationFrame(tick);
+}
+
+$("#play").addEventListener("click", e => { e.stopPropagation(); play(); });
+$("#btnPlay").addEventListener("click", toggle);
+$("#btnMute").addEventListener("click", () => {
+  muted = !muted;
+  if (master) master.gain.value = muted ? 0 : .55;
+  icons(); poke();
+});
+$("#btnFull").addEventListener("click", () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)?.call(document.documentElement)?.catch(() => {});
+});
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) $("#btnFull").style.display = "none";
+seek.addEventListener("input", () => jump(+seek.value));
+bar.addEventListener("click", e => { e.stopPropagation(); poke(); });
+let tapShowsBar = false;
+shotsBox.addEventListener("pointerdown", e => { tapShowsBar = e.pointerType === "touch" && bar.classList.contains("hide"); });
+shotsBox.addEventListener("click", () => { tapShowsBar ? poke() : toggle(); });
+stage.addEventListener("pointermove", poke);
+document.addEventListener("keydown", e => {
+  if (!started && (e.key === " " || e.key === "Enter")) { e.preventDefault(); play(); return; }
+  if (e.key === " ") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); jump(T + 5); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); jump(T - 5); }
+  else if (e.key.toLowerCase() === "m") $("#btnMute").click();
+  else if (e.key.toLowerCase() === "f") $("#btnFull").click();
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && playing) pause(); });
+
+/* 가로 화면은 16:9 영화 화면, 세로 화면은 꽉 채우기 */
+function fit() {
+  const W = window.innerWidth, H = window.innerHeight;
+  let w = W > H ? Math.min(W, H * 16 / 9) : W;
+  let h = W > H ? w * 9 / 16 : H;
+  if (SNS) { w = Math.min(W, H * 9 / 16); h = w * 16 / 9; }
+  stage.style.width = w + "px"; stage.style.height = h + "px";
+  if (started) render(T);
+  const c = $(".cam", cover); if (c) drawCam(c, 0);
+}
+window.addEventListener("resize", fit);
+$$(".fg").forEach(img => img.addEventListener("load", fit, { once: true }));
+
+fit(); render(0); icons(); refreshUI(); fit();
+requestAnimationFrame(tick);
+
+window.promo = { play, pause, jump, total, shots: SHOTS.map(s => +s.start.toFixed(2)), get time() { return T; }, get playing() { return playing; } };
+</script>
+</body>
+</html>
