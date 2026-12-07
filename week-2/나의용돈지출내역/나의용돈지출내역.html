@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나의용돈지출내역</title>
+<meta name="claude:search" content="나의용돈지출내역. 지출 대시보드다. 총지출, 가장 큰 지출 3건, 카테고리별 비율 도넛 차트, 날짜별 지출 막대그래프를 한 페이지에 보여준다. 카테고리를 누르면 사용한 날짜와 날짜별 금액이 펼쳐진다. 가계부 요약 보고서 형태다.">
+<style>
+:root {
+  color-scheme: light;
+  --page:#eef1f8; --surface:#ffffff; --ink:#191919; --ink-2:#5c6070;
+  --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(20,30,70,.10); --wash:rgba(37,125,224,.08);
+  --shadow:0 6px 24px rgba(30,40,90,.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --other:#9aa0ad; --peak:#6a4ce2;
+  --gold:#f2b705; --gold-bg:#fff6d8; --silver:#9ba6b8; --silver-bg:#f0f3f8; --bronze:#c97b3d; --bronze-bg:#fdeee2;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page:#0b0c11; --surface:#181a22; --ink:#efefef; --ink-2:#a3a7b5;
+    --grid:#2c2f3a; --axis:#474b58; --ring:rgba(255,255,255,.10); --wash:rgba(51,140,237,.14);
+    --shadow:0 6px 24px rgba(0,0,0,.40);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --other:#6f7585; --peak:#9887ef;
+    --gold-bg:#2e2710; --silver-bg:#232834; --bronze-bg:#301f13;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page:#0b0c11; --surface:#181a22; --ink:#efefef; --ink-2:#a3a7b5;
+  --grid:#2c2f3a; --axis:#474b58; --ring:rgba(255,255,255,.10); --wash:rgba(51,140,237,.14);
+  --shadow:0 6px 24px rgba(0,0,0,.40);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --other:#6f7585; --peak:#9887ef;
+  --gold-bg:#2e2710; --silver-bg:#232834; --bronze-bg:#301f13;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+[hidden] { display:none !important; }
+body { background:var(--page); color:var(--ink); font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; padding:24px 16px 40px; }
+main { max-width:980px; margin:0 auto; display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+
+.hero { color:#fff; border-radius:20px; padding:28px; background:linear-gradient(125deg,#17255a 0%,#2456d6 52%,#7040d8 100%); box-shadow:var(--shadow); }
+.hero h1 { font-size:16px; font-weight:700; }
+.hero .total { font-size:clamp(36px,9vw,60px); font-weight:800; line-height:1.15; letter-spacing:-.02em; margin-top:4px; }
+.hero .period { font-size:13px; }
+.stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:18px; }
+.stats div { background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); border-radius:12px; padding:10px 14px; }
+.stats small { display:block; font-size:12px; }
+.stats b { font-size:19px; }
+
+section { background:var(--surface); border:1px solid var(--ring); border-radius:18px; padding:22px; min-width:0; box-shadow:var(--shadow); }
+h2 { font-size:18px; margin-bottom:14px; }
+.sub, .note { color:var(--ink-2); font-size:13px; }
+.note { margin-top:12px; }
+
+.top { list-style:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.top li { border-radius:14px; padding:16px; border-top:6px solid var(--medal); background:var(--medal-bg); }
+.top li:nth-child(1) { --medal:var(--gold); --medal-bg:var(--gold-bg); }
+.top li:nth-child(2) { --medal:var(--silver); --medal-bg:var(--silver-bg); }
+.top li:nth-child(3) { --medal:var(--bronze); --medal-bg:var(--bronze-bg); }
+.top .rank { font-size:15px; font-weight:800; }
+.top .name { font-weight:600; margin-top:6px; }
+.top .amt { font-size:clamp(22px,3.4vw,30px); font-weight:800; line-height:1.4; white-space:nowrap; }
+
+.hint { display:inline-block; background:var(--wash); border-radius:999px; padding:6px 14px; font-size:13px; font-weight:600; margin-bottom:14px; }
+.catwrap { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start; }
+#donut { justify-self:center; width:230px; }
+#donut svg { display:block; width:230px; height:230px; }
+#donut path { stroke:var(--surface); stroke-width:2; transition:opacity .15s; }
+#donut path.link { cursor:pointer; }
+#donut path:hover, #donut path:focus-visible { opacity:.75; outline:none; }
+#donut .c1 { fill:var(--ink); font-size:24px; font-weight:800; }
+#donut .c2 { fill:var(--ink-2); font-size:12px; }
+.legend-note { text-align:center; margin-top:8px; }
+
+.item { border:1px solid var(--ring); border-radius:12px; margin-bottom:8px; overflow:hidden; }
+.item.open { border-color:var(--c); border-width:2px; }
+.cat { display:grid; width:100%; grid-template-columns:12px 84px minmax(0,1fr) 140px 16px; grid-template-areas:"dot name track val arrow"; align-items:center; gap:10px; padding:12px; background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.cat:hover { background:var(--wash); }
+.cat:focus-visible { outline:2px solid var(--s1); outline-offset:-2px; }
+.dot { grid-area:dot; width:12px; height:12px; border-radius:4px; background:var(--c); }
+.cname { grid-area:name; font-weight:700; }
+.track { grid-area:track; height:14px; background:var(--grid); border-radius:999px; overflow:hidden; }
+.bar { display:block; height:100%; background:var(--c); border-radius:999px; }
+.val { grid-area:val; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.val small { color:var(--ink-2); font-weight:400; font-size:12px; margin-left:6px; }
+.arrow { grid-area:arrow; color:var(--ink-2); transition:transform .15s; text-align:center; }
+.item.open .arrow { transform:rotate(180deg); }
+
+.detail { padding:4px 14px 12px; border-top:1px solid var(--ring); }
+.detail > .sub { padding:8px 0 2px; }
+.detail ol { list-style:none; }
+.day { padding:10px 0; border-bottom:1px solid var(--grid); }
+.day:last-child { border-bottom:0; }
+.day-head { display:flex; justify-content:space-between; gap:12px; font-size:15px; font-variant-numeric:tabular-nums; }
+.mini { height:6px; margin:5px 0; }
+.mini i { display:block; height:100%; min-width:3px; background:var(--c); border-radius:999px; }
+.day ul { list-style:none; }
+.day ul li { display:flex; justify-content:space-between; gap:12px; color:var(--ink-2); font-size:13px; font-variant-numeric:tabular-nums; }
+
+#daily svg { display:block; width:100%; overflow:visible; }
+#daily text { fill:var(--ink-2); font-size:11px; font-variant-numeric:tabular-nums; }
+#daily text.peak { fill:var(--ink); font-weight:800; font-size:13px; }
+.hit { fill:transparent; }
+.hit:hover, .hit:focus { fill:var(--wash); outline:none; }
+details { margin-top:12px; }
+summary { cursor:pointer; color:var(--ink-2); font-size:13px; }
+.scroll { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; margin-top:8px; font-size:13px; }
+th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--grid); white-space:nowrap; }
+th:last-child, td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+#tip { position:fixed; display:none; pointer-events:none; z-index:10; background:var(--surface); color:var(--ink); border:1px solid var(--ring); box-shadow:var(--shadow); border-radius:10px; padding:8px 12px; font-size:12px; white-space:pre-line; max-width:260px; }
+
+@media (min-width:860px) {
+  .catwrap { grid-template-columns:230px minmax(0,1fr); }
+  #donut { position:sticky; top:16px; }
+}
+@media (max-width:600px) {
+  .hero, section { padding:18px; }
+  .top { grid-template-columns:minmax(0,1fr); }
+  .top .amt { font-size:30px; }
+  .stats { grid-template-columns:minmax(0,1fr); }
+  .cat { grid-template-columns:12px minmax(0,1fr) auto 16px; grid-template-areas:"dot name val arrow" "track track track track"; row-gap:6px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <h1>💳 나의용돈지출내역</h1>
+    <div class="total" id="total"></div>
+    <p class="period" id="period"></p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <section>
+    <h2>🏆 가장 큰 지출 TOP 3</h2>
+    <ol class="top" id="top3"></ol>
+    <p class="note">'환불·이체'는 실제 소비가 아닐 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>🍩 카테고리별 비율</h2>
+    <p class="hint">👆 카테고리를 누르면 사용한 날짜와 날짜별 금액이 보여요</p>
+    <div class="catwrap">
+      <div id="donut"></div>
+      <div id="cats"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>📅 날짜별 지출 흐름</h2>
+    <div id="daily"></div>
+    <details>
+      <summary>전체 내역 표 보기</summary>
+      <div class="scroll"><table>
+        <thead><tr><th>날짜</th><th>사용처</th><th>카테고리</th><th>금액</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </details>
+  </section>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+// budget.xlsx '내역' 시트에서 옮긴 데이터: [날짜, 사용처, 카테고리, 금액]
+const DATA = [
+  ["2026-11-05", "모임회비", "모임·선물", 20000],
+  ["2026-11-06", "회사간식비", "식비", 35000],
+  ["2026-11-07", "기부금", "기부", 10000],
+  ["2026-11-07", "게좌이체", "환불·이체", 20000],
+  ["2026-11-07", "친구 전시회 방문 꽃구매", "모임·선물", 50000],
+  ["2026-11-08", "친구 전시회 방문 꽃구매", "모임·선물", 10000],
+  ["2026-11-09", "바지구입", "의류·잡화", 37770],
+  ["2026-11-09", "환불금", "환불·이체", 200000],
+  ["2026-11-10", "머리핀구입", "의류·잡화", 73100],
+  ["2026-11-10", "유트브 회원비", "구독료", 4990],
+  ["2026-11-10", "유트브 회원비", "구독료", 990],
+  ["2026-11-13", "유트브 프리미엄 구독료", "구독료", 14900],
+  ["2026-11-13", "피자 주문", "식비", 18300],
+  ["2026-11-14", "유트브 회원비", "구독료", 4990],
+  ["2026-11-16", "휴대폰사용료", "통신비", 25750],
+  ["2026-11-16", "바지구입", "의류·잡화", 44047],
+  ["2026-11-17", "커피구입", "식비", 10000],
+  ["2026-11-17", "저녁식대", "식비", 35000],
+  ["2026-11-17", "커피구입", "식비", 10000],
+  ["2026-11-17", "휴대폰 케이스", "의류·잡화", 30620],
+  ["2026-11-18", "바지구입", "의류·잡화", 38900],
+  ["2026-11-19", "바지구입", "의류·잡화", 32940],
+  ["2026-11-20", "용돈", "용돈", 30000],
+  ["2026-11-21", "눈썹펌", "미용", 70000],
+  ["2026-11-21", "용돈", "용돈", 20000],
+  ["2026-11-21", "용돈", "용돈", 30],
+  ["2026-11-26", "(미기재)", "미분류", 22319],
+  ["2026-11-28", "디즈니플러스 구독료", "구독료", 9900],
+  ["2026-12-01", "장갑구입", "의류·잡화", 22715],
+  ["2026-12-01", "사과값", "식비", 40000],
+  ["2026-12-02", "양말구입", "의류·잡화", 4000]
+];
+
+const $ = id => document.getElementById(id);
+const won = n => n.toLocaleString('ko-KR') + '원';
+const md = d => Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10));
+const weekday = d => '일월화수목금토'[new Date(d).getUTCDay()];
+const sumOf = list => list.reduce((s, r) => s + r[3], 0);
+const total = sumOf(DATA);
+const pct = n => (n / total * 100).toFixed(1) + '%';
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const NS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// 말풍선
+const tip = $('tip');
+function bindTip(node, text) {
+  const show = (x, y) => {
+    tip.textContent = text;
+    tip.style.display = 'block';
+    tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = Math.max(8, y - tip.offsetHeight - 12) + 'px';
+  };
+  const hide = () => { tip.style.display = 'none'; };
+  node.addEventListener('pointermove', e => show(e.clientX, e.clientY));
+  node.addEventListener('pointerleave', hide);
+  node.addEventListener('focus', () => { const b = node.getBoundingClientRect(); show(b.left + b.width / 2, b.top + 24); });
+  node.addEventListener('blur', hide);
+}
+addEventListener('scroll', () => { tip.style.display = 'none'; }, { passive: true });
+
+// 날짜 범위 (지출이 없는 날도 포함)
+const dates = DATA.map(r => r[0]).sort();
+const days = [];
+for (let t = Date.parse(dates[0]); t <= Date.parse(dates[dates.length - 1]); t += 86400000) {
+  const date = new Date(t).toISOString().slice(0, 10);
+  const items = DATA.filter(r => r[0] === date);
+  days.push({ date, items, sum: sumOf(items) });
+}
+
+// 카테고리 (금액 큰 순, 미분류는 맨 아래, 상위 5개만 색을 줌)
+const cats = [...new Set(DATA.map(r => r[2]))]
+  .map(name => { const items = DATA.filter(r => r[2] === name); return { name, items, sum: sumOf(items) }; })
+  .sort((a, b) => (a.name === '미분류') - (b.name === '미분류') || b.sum - a.sum);
+cats.forEach((c, i) => { c.color = i < 5 ? `var(--s${i + 1})` : 'var(--other)'; });
+
+// 상단 요약
+$('total').textContent = won(total);
+$('period').textContent = `${dates[0]} ~ ${dates[dates.length - 1]} · 수입 제외`;
+[['지출 건수', `${DATA.length}건`], ['하루 평균', won(Math.round(total / days.length))], ['가장 많이 쓴 곳', `${cats[0].name} ${pct(cats[0].sum)}`]]
+  .forEach(([label, value]) => {
+    const box = el('div');
+    box.append(el('small', '', label), el('b', '', value));
+    $('stats').append(box);
+  });
+
+// TOP 3 (건별 금액)
+[...DATA].sort((a, b) => b[3] - a[3]).slice(0, 3).forEach(([date, place, cat, amt], i) => {
+  const li = el('li');
+  li.append(el('div', 'rank', `${['🥇', '🥈', '🥉'][i]} ${i + 1}위`), el('div', 'name', place), el('div', 'amt', won(amt)),
+            el('div', 'sub', `${md(date)} · ${cat} · 전체의 ${pct(amt)}`));
+  $('top3').append(li);
+});
+
+// 카테고리 목록 + 클릭하면 날짜별 내역
+const maxCat = Math.max(...cats.map(c => c.sum));
+cats.forEach((c, i) => {
+  const item = el('div', 'item');
+  item.style.setProperty('--c', c.color);
+  const btn = el('button', 'cat');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', `detail-${i}`);
+  const track = el('span', 'track'), bar = el('span', 'bar'), val = el('span', 'val', pct(c.sum));
+  bar.style.width = (c.sum / maxCat * 100) + '%';
+  track.append(bar);
+  val.append(el('small', '', won(c.sum)));
+  btn.append(el('span', 'dot'), el('span', 'cname', c.name), track, val, el('span', 'arrow', '▾'));
+
+  const byDate = [...new Set(c.items.map(r => r[0]))].sort()
+    .map(date => { const items = c.items.filter(r => r[0] === date); return { date, items, sum: sumOf(items) }; });
+  const maxDay = Math.max(...byDate.map(d => d.sum));
+  const panel = el('div', 'detail');
+  panel.id = `detail-${i}`;
+  panel.hidden = true;
+  panel.append(el('p', 'sub', `${byDate.length}일 동안 ${c.items.length}건 · 합계 ${won(c.sum)}`));
+  const list = el('ol');
+  byDate.forEach(d => {
+    const day = el('li', 'day'), head = el('div', 'day-head'), mini = el('div', 'mini'), fill = el('i'), ul = el('ul');
+    head.append(el('b', '', `${md(d.date)} (${weekday(d.date)})`), el('b', '', won(d.sum)));
+    fill.style.width = (d.sum / maxDay * 100) + '%';
+    mini.append(fill);
+    d.items.forEach(r => {
+      const line = el('li');
+      line.append(el('span', '', r[1]), el('span', '', won(r[3])));
+      ul.append(line);
+    });
+    day.append(head, mini, ul);
+    list.append(day);
+  });
+  panel.append(list);
+
+  c.setOpen = open => {
+    btn.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+    item.classList.toggle('open', open);
+  };
+  btn.addEventListener('click', () => c.setOpen(panel.hidden));
+  c.node = item;
+  item.append(btn, panel);
+  $('cats').append(item);
+});
+
+// 도넛 (상위 5개 + 그 외)
+(function drawDonut() {
+  const rest = cats.slice(5);
+  const slices = cats.slice(0, 5).map(c => ({ name: c.name, sum: c.sum, color: c.color, cat: c }));
+  if (rest.length) slices.push({ name: '그 외', sum: rest.reduce((s, c) => s + c.sum, 0), color: 'var(--other)', members: rest });
+  const root = svg('svg', { viewBox: '0 0 230 230', role: 'group', 'aria-label': '카테고리별 비율 도넛 차트' });
+  const point = (a, r) => `${115 + r * Math.sin(a)},${115 - r * Math.cos(a)}`;
+  const big = svg('text', { class: 'c1', x: 115, y: 118, 'text-anchor': 'middle' });
+  const small = svg('text', { class: 'c2', x: 115, y: 138, 'text-anchor': 'middle' });
+  const reset = () => { big.textContent = `${cats.length}개`; small.textContent = '카테고리'; };
+  let from = 0;
+  slices.forEach(s => {
+    const to = from + s.sum / total * Math.PI * 2, wide = to - from > Math.PI ? 1 : 0;
+    const path = svg('path', {
+      d: `M${point(from, 110)}A110,110 0 ${wide} 1 ${point(to, 110)}L${point(to, 70)}A70,70 0 ${wide} 0 ${point(from, 70)}Z`,
+      tabindex: 0, 'aria-label': `${s.name} ${pct(s.sum)}`
+    });
+    path.style.fill = s.color;
+    from = to;
+    const enter = () => { big.textContent = pct(s.sum); small.textContent = s.name; };
+    path.addEventListener('pointerenter', enter);
+    path.addEventListener('focus', enter);
+    path.addEventListener('pointerleave', reset);
+    path.addEventListener('blur', reset);
+    if (s.cat) {
+      path.classList.add('link');
+      path.setAttribute('role', 'button');
+      const open = () => { s.cat.setOpen(true); s.cat.node.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+      path.addEventListener('click', open);
+      path.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    } else {
+      bindTip(path, s.members.map(c => `${c.name} ${won(c.sum)}`).join('\n'));
+    }
+    root.append(path);
+  });
+  reset();
+  root.append(big, small);
+  $('donut').append(root, el('p', 'sub legend-note', '회색은 그 외 항목입니다'));
+})();
+
+// 날짜별 지출 막대 (가장 큰 날은 보라색)
+function drawDaily() {
+  const box = $('daily');
+  const W = box.clientWidth, H = 280, L = 40, R = 4, T = 24, B = 24;
+  const peak = Math.max(...days.map(d => d.sum));
+  const step = 50000, yMax = Math.ceil(peak / step) * step;
+  const y = v => T + (H - T - B) * (1 - v / yMax);
+  const band = (W - L - R) / days.length;
+  const bw = Math.max(2, Math.min(24, band - 2));
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': '날짜별 지출 막대그래프' });
+
+  for (let v = 0; v <= yMax; v += step) {
+    root.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v ? 'var(--grid)' : 'var(--axis)' }));
+    root.append(svg('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, v ? v / 10000 + '만' : '0'));
+  }
+  const every = Math.ceil(days.length / Math.max(1, Math.floor((W - L - R) / 42)));
+  days.forEach((d, i) => {
+    const cx = L + band * i + band / 2;
+    const hit = svg('rect', { class: 'hit', x: L + band * i, y: T, width: band, height: H - T - B, tabindex: 0 });
+    const lines = d.items.map(r => `${r[1]} ${won(r[3])}`).join('\n');
+    const text = d.sum ? `${md(d.date)} 합계 ${won(d.sum)}\n${lines}` : `${md(d.date)} 지출 없음`;
+    hit.setAttribute('aria-label', text);
+    bindTip(hit, text);
+    root.append(hit);
+    if (d.sum) {
+      const x = cx - bw / 2, top = y(d.sum), base = y(0), r = Math.min(4, bw / 2, base - top);
+      const path = svg('path', {
+        d: `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + bw - r}Q${x + bw},${top} ${x + bw},${top + r}V${base}Z`,
+        'pointer-events': 'none'
+      });
+      path.style.fill = d.sum === peak ? 'var(--peak)' : 'var(--s1)';
+      root.append(path);
+    }
+    if (d.sum === peak) root.append(svg('text', { class: 'peak', x: cx, y: y(d.sum) - 8, 'text-anchor': 'middle' }, `최고 ${won(d.sum)}`));
+    if (i % every === 0) root.append(svg('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, md(d.date)));
+  });
+  box.replaceChildren(root);
+}
+drawDaily();
+new ResizeObserver(drawDaily).observe($('daily'));
+
+// 전체 내역 표
+DATA.forEach(([date, place, cat, amt]) => {
+  const tr = el('tr');
+  [date, place, cat, won(amt)].forEach(v => tr.append(el('td', '', v)));
+  $('rows').append(tr);
+});
+</script>
+</body>
+</html>
