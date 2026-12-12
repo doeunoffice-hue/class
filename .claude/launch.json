@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "weather-app",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["week-3/weather-app/server.js"],
+      "port": 3000
+    }
+  ]
+}
