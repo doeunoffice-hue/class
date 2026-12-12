@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>오늘의 날씨 (데모)</title>
+  <title>오늘의 날씨</title>
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
@@ -16,9 +16,10 @@
     // 🪝 React Hooks
     // ========================================
     const { useState, useEffect } = React;
+    const API_BASE_URL = 'api'; // 상대 경로: server.js 가 같은 주소에서 응답한다
 
     // ========================================
-    // 🗂️ 데모 데이터 (실제 날씨가 아닌 겨울 예시값)
+    // 🗂️ 도시 목록 + 데모 데이터 (서버에 연결할 수 없을 때만 쓰는 겨울 예시값)
     // ========================================
     // week: 오늘부터 7일의 [날씨, 최고, 최저, 강수확률]
     const CITIES = [
@@ -46,6 +47,7 @@
       cloudy: { label: '흐림', day: '☁️', night: '☁️', sky: 'from-slate-500 to-slate-800' },
       rain: { label: '비', day: '🌧️', night: '🌧️', sky: 'from-slate-600 to-indigo-950' },
       snow: { label: '눈', day: '🌨️', night: '🌨️', sky: 'from-slate-400 to-slate-700' },
+      fog: { label: '안개', day: '🌫️', night: '🌫️', sky: 'from-slate-500 to-slate-800' },
     };
 
     // ========================================
@@ -70,18 +72,35 @@
     };
 
     const isNight = (city, minutes) => minutes < minutesOf(city.sunrise) || minutes >= minutesOf(city.sunset);
-    const hourly = (city, now) => Array.from({ length: 24 }, (_, i) => {
-      const total = now.getHours() + i;
-      const day = Math.floor(total / 24);
-      const hour = total % 24;
-      const [code, , , rain] = city.week[day];
-      return { key: total, label: i === 0 ? '지금' : `${hour}시`, temp: tempAt(city, day, hour), code, rain, night: isNight(city, hour * 60) };
-    });
+    const dateString = (now, offset) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
 
-    const dustGrade = (v) =>
-      v <= 30 ? { label: '좋음', color: 'text-sky-200' }
-      : v <= 80 ? { label: '보통', color: 'text-emerald-200' }
-      : v <= 150 ? { label: '나쁨', color: 'text-amber-200' }
+    const demoData = (city, now) => {
+      const temp = tempAt(city, 0, now.getHours());
+      const night = isNight(city, now.getHours() * 60 + now.getMinutes());
+      return {
+        current: { temp, feels: feelsLike(temp, city.wind), code: city.week[0][0], humidity: city.humidity, wind: city.wind, night },
+        hourly: Array.from({ length: 24 }, (_, i) => {
+          const total = now.getHours() + i;
+          const day = Math.floor(total / 24);
+          const hour = total % 24;
+          const [code, , , pop] = city.week[day];
+          return { key: total, label: i === 0 ? '지금' : `${hour}시`, temp: tempAt(city, day, hour), code, pop, night: isNight(city, hour * 60) };
+        }),
+        daily: city.week.map(([code, hi, lo, pop], i) => ({ date: dateString(now, i), code, hi, lo, pop })),
+        air: { pm10: city.pm10, pm25: Math.round(city.pm10 * 0.55) },
+        sunrise: city.sunrise,
+        sunset: city.sunset,
+      };
+    };
+
+    // limits: [좋음, 보통, 나쁨] 상한
+    const dustGrade = (v, [good, normal, bad]) =>
+      v <= good ? { label: '좋음', color: 'text-sky-200' }
+      : v <= normal ? { label: '보통', color: 'text-emerald-200' }
+      : v <= bad ? { label: '나쁨', color: 'text-amber-200' }
       : { label: '매우 나쁨', color: 'text-red-200' };
 
     const outfit = (feels, code) => {
@@ -93,11 +112,10 @@
       return base + extra;
     };
 
-    const dayName = (offset, now) => {
-      if (offset === 0) return '오늘';
-      if (offset === 1) return '내일';
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-      return `${'일월화수목금토'[d.getDay()]}요일`;
+    const dayName = (date, index) => {
+      if (index === 0) return '오늘';
+      if (index === 1) return '내일';
+      return `${'일월화수목금토'[new Date(`${date}T12:00:00`).getDay()]}요일`;
     };
 
     const load = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
@@ -128,33 +146,33 @@
     // ========================================
     // 🧩 Weather Components
     // ========================================
-    const Hourly = ({ items, format }) => (
-      <Card title="시간별 예보">
-        <ul className="flex gap-4 overflow-x-auto pb-2 [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin]" tabIndex="0" aria-label="24시간 예보">
+    const Hourly = ({ title, items, format }) => (
+      <Card title={title}>
+        <ul className="flex gap-4 overflow-x-auto pb-2 [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin]" tabIndex="0" aria-label={title}>
           {items.map((h) => (
             <li key={h.key} className="flex w-14 shrink-0 flex-col items-center gap-1">
               <span className="text-xs text-white/70">{h.label}</span>
               <span className="text-2xl" role="img" aria-label={CONDITIONS[h.code].label}>{CONDITIONS[h.code][h.night ? 'night' : 'day']}</span>
               <span className="font-semibold tabular-nums">{format(h.temp)}</span>
-              <span className="h-4 text-xs text-sky-200">{h.rain >= 30 ? `${h.rain}%` : ''}</span>
+              <span className="h-4 text-xs text-sky-200">{h.pop >= 30 ? `${h.pop}%` : ''}</span>
             </li>
           ))}
         </ul>
       </Card>
     );
 
-    const Weekly = ({ week, now, format }) => {
-      const min = Math.min(...week.map((d) => d[2]));
-      const max = Math.max(...week.map((d) => d[1]));
-      const percent = (v) => ((v - min) / (max - min)) * 100;
+    const Weekly = ({ days, format }) => {
+      const min = Math.min(...days.map((d) => d.lo));
+      const max = Math.max(...days.map((d) => d.hi));
+      const percent = (v) => ((v - min) / (max - min || 1)) * 100;
       return (
-        <Card title="주간 예보">
+        <Card title={`${days.length}일 예보`}>
           <ul className="divide-y divide-white/10">
-            {week.map(([code, hi, lo, rain], i) => (
-              <li key={i} className="flex items-center gap-3 py-2.5">
-                <span className="w-14 shrink-0 text-sm font-medium">{dayName(i, now)}</span>
+            {days.map(({ date, code, hi, lo, pop }, i) => (
+              <li key={date} className="flex items-center gap-3 py-2.5">
+                <span className="w-14 shrink-0 text-sm font-medium">{dayName(date, i)}</span>
                 <span className="w-8 shrink-0 text-center text-xl" role="img" aria-label={CONDITIONS[code].label}>{CONDITIONS[code].day}</span>
-                <span className="w-9 shrink-0 text-xs text-sky-200">{rain >= 30 ? `${rain}%` : ''}</span>
+                <span className="w-9 shrink-0 text-xs text-sky-200">{pop >= 30 ? `${pop}%` : ''}</span>
                 <span className="w-10 shrink-0 text-right tabular-nums text-white/60">{format(lo)}</span>
                 <span className="relative h-1.5 flex-1 rounded-full bg-white/15" aria-hidden="true">
                   <span className="absolute h-full rounded-full bg-gradient-to-r from-sky-300 to-amber-300"
@@ -179,6 +197,35 @@
     );
 
     // ========================================
+    // 📡 실시간 데이터 (실패하면 error 만 담고, 화면은 데모로 대신한다)
+    // ========================================
+    function useWeather(cityId) {
+      const [state, setState] = useState({ cityId: null, data: null, error: '' });
+
+      useEffect(() => {
+        const controller = new AbortController();
+        const load = async () => {
+          try {
+            const res = await fetch(`${API_BASE_URL}/weather?city=${cityId}`, { signal: controller.signal });
+            const body = await res.json().catch(() => null);
+            if (!res.ok || !body?.success) throw new Error(body?.message || '날씨 서버에 연결할 수 없어요');
+            setState({ cityId, data: body.data, error: '' });
+          } catch (err) {
+            if (err.name === 'AbortError') return;
+            const message = err instanceof TypeError ? '날씨 서버에 연결할 수 없어요' : err.message;
+            setState({ cityId, data: null, error: message });
+          }
+        };
+        load();
+        const timer = setInterval(load, 10 * 60 * 1000);
+        return () => { controller.abort(); clearInterval(timer); };
+      }, [cityId]);
+
+      const loading = state.cityId !== cityId;
+      return { loading, live: loading ? null : state.data, error: loading ? '' : state.error };
+    }
+
+    // ========================================
     // 🚀 App
     // ========================================
     function App() {
@@ -198,13 +245,14 @@
       const matches = CITIES.filter((c) => c.name.includes(query.trim()));
       const format = (celsius) => `${Math.round(unit === 'C' ? celsius : celsius * 9 / 5 + 32) + 0}°`;
 
-      const minutes = now.getHours() * 60 + now.getMinutes();
-      const temp = tempAt(city, 0, now.getHours());
-      const feels = feelsLike(temp, city.wind);
-      const [code, hi, lo, rain] = city.week[0];
-      const night = isNight(city, minutes);
-      const condition = CONDITIONS[code];
-      const dust = dustGrade(city.pm10);
+      const { loading, live, error } = useWeather(city.id);
+      const data = live || demoData(city, now);
+      const { current, daily, air } = data;
+      const today = daily[0];
+      const night = current.night;
+      const condition = CONDITIONS[current.code];
+      const dust = air && dustGrade(air.pm10, [30, 80, 150]);
+      const fine = air && dustGrade(air.pm25, [15, 35, 75]);
 
       const submit = (e) => {
         e.preventDefault();
@@ -216,7 +264,11 @@
           <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
             <header className="flex items-center justify-between gap-3">
               <h1 className="text-lg font-bold">오늘의 날씨
-                <span className="ml-2 rounded-full bg-amber-300 px-2 py-0.5 align-middle text-xs font-bold text-slate-900">데모 데이터</span>
+                {!loading && (
+                  <span data-testid="source" className={`ml-2 rounded-full px-2 py-0.5 align-middle text-xs font-bold text-slate-900 ${live ? 'bg-emerald-300' : 'bg-amber-300'}`}>
+                    {live ? '실시간' : '데모 데이터'}
+                  </span>
+                )}
               </h1>
               <div className="flex gap-1" role="group" aria-label="온도 단위">
                 <Button active={unit === 'C'} onClick={() => setUnit('C')}>℃</Button>
@@ -234,34 +286,48 @@
               {!matches.length && <p className="text-sm text-white/80">'{query}'에 해당하는 도시가 없어요. 데모에는 {CITIES.length}개 도시만 있어요.</p>}
             </nav>
 
+            {error && (
+              <p role="alert" className="rounded-2xl bg-amber-300/20 px-4 py-3 text-sm">
+                {error}. 지금 보이는 숫자는 실제 날씨가 아닌 예시값이에요.
+              </p>
+            )}
+
+            {loading ? (
+              <p role="status" className="py-24 text-center text-lg text-white/80">{city.name} 날씨를 불러오는 중…</p>
+            ) : (
+            <React.Fragment>
             <section aria-live="polite" className="py-6 text-center">
               <h2 className="text-2xl font-semibold" data-testid="city">{city.name}</h2>
               <p className="mt-2 text-6xl" role="img" aria-label={condition.label}>{condition[night ? 'night' : 'day']}</p>
-              <p className="mt-2 text-8xl font-thin tabular-nums" data-testid="temp">{format(temp)}</p>
-              <p className="mt-2 text-lg">{condition.label} · 체감 {format(feels)}</p>
-              <p className="text-white/80">최고 {format(hi)} / 최저 {format(lo)}</p>
+              <p className="mt-2 text-8xl font-thin tabular-nums" data-testid="temp">{format(current.temp)}</p>
+              <p className="mt-2 text-lg">{condition.label} · 체감 {format(current.feels)}</p>
+              <p className="text-white/80">{live && '남은 시간 '}최고 {format(today.hi)} / 최저 {format(today.lo)}</p>
             </section>
 
             <Card title="옷차림 추천">
-              <p>{outfit(feels, code)}</p>
+              <p>{outfit(current.feels, current.code)}</p>
             </Card>
 
-            <Hourly items={hourly(city, now)} format={format} />
-            <Weekly week={city.week} now={now} format={format} />
+            <Hourly title={live ? '3시간 간격 예보' : '시간별 예보'} items={data.hourly} format={format} />
+            <Weekly days={daily} format={format} />
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Detail label="강수확률" value={`${rain}%`} note="오늘" />
-              <Detail label="습도" value={`${city.humidity}%`} note={city.humidity < 40 ? '건조해요' : '적당해요'} />
-              <Detail label="바람" value={`${city.wind}m/s`} note={city.wind >= 4 ? '조금 강해요' : '약해요'} />
-              <Detail label="미세먼지" value={`${city.pm10}㎍/㎥`} note={dust.label} noteClass={dust.color} />
-              <Detail label="자외선" value={city.uv} note={city.uv <= 2 ? '낮음' : '보통'} />
-              <Detail label={night ? '일출' : '일몰'} value={night ? city.sunrise : city.sunset}
-                note={night ? `일몰 ${city.sunset}` : `일출 ${city.sunrise}`} />
+              <Detail label="강수확률" value={`${today.pop}%`} note="오늘 남은 시간" />
+              <Detail label="습도" value={`${current.humidity}%`} note={current.humidity < 40 ? '건조해요' : current.humidity > 70 ? '습해요' : '적당해요'} />
+              <Detail label="바람" value={`${current.wind}m/s`} note={current.wind >= 4 ? '조금 강해요' : '약해요'} />
+              <Detail label="미세먼지" value={air ? `${air.pm10}㎍/㎥` : '-'} note={dust ? dust.label : '정보 없음'} noteClass={dust?.color} />
+              <Detail label="초미세먼지" value={air ? `${air.pm25}㎍/㎥` : '-'} note={fine ? fine.label : '정보 없음'} noteClass={fine?.color} />
+              <Detail label={night ? '일출' : '일몰'} value={night ? data.sunrise : data.sunset}
+                note={night ? `일몰 ${data.sunset}` : `일출 ${data.sunrise}`} />
             </div>
 
             <footer className="pt-2 text-center text-xs text-white/60">
-              모든 수치는 화면을 보여주기 위한 겨울철 예시값이며 실제 예보가 아니에요.
+              {live
+                ? `날씨 자료: OpenWeather · ${live.observedAt} 관측 기준`
+                : '모든 수치는 화면을 보여주기 위한 겨울철 예시값이며 실제 예보가 아니에요.'}
             </footer>
+            </React.Fragment>
+            )}
           </main>
         </div>
       );
