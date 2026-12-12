@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>토이미 - 내 사진을 3D 캐릭터로</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%233b45e8'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%23c9ceff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jua@5.3.1/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.3.1/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.3.1/500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-kr@5.3.1/700.css">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { ink: '#1c1942', muted: '#56547a', cobalt: '#3b45e8', 'cobalt-deep': '#252c9e', sun: '#ffc53d', line: '#cdd0ec', shelf: '#c3c6e4' },
+          fontFamily: { display: ['Jua', 'system-ui', 'sans-serif'], sans: ['"IBM Plex Sans KR"', 'system-ui', 'sans-serif'] },
+        },
+      },
+    }
+  </script>
+  <!-- 모든 CDN 은 버전 고정. Babel 은 반드시 7.x (8.x 는 인라인 text/babel 이 깨진다) -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    /* Tailwind 로 표현하기 어려운 것만: 받침대, 기울어지는 카드, 생성 중 스캔 */
+    :focus-visible { outline: 3px solid #3b45e8; outline-offset: 3px; }
+    .plinth { perspective: 900px; }
+    .plinth::after {
+      content: '';
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 0;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(#fff, #e3e5f7);
+      box-shadow: 0 12px 0 #c3c6e4, 0 24px 24px rgb(20 16 70 / 0.28);
+    }
+    .figure {
+      box-shadow: 0 22px 34px rgb(20 16 70 / 0.3);
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 160ms ease-out;
+    }
+    .glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--gx, 30%) var(--gy, 15%), rgb(255 255 255 / 0.28), transparent 45%);
+      opacity: 0;
+      transition: opacity 200ms;
+    }
+    .figure:hover .glare { opacity: 1; }
+    .scan {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgb(255 255 255 / 0.28) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 255 255 / 0.28) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .scan::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 90px;
+      background: linear-gradient(transparent, rgb(255 197 61 / 0.75), transparent);
+      animation: scan 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes scan {
+      from { top: -45px; }
+      to { top: calc(100% - 45px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::after { animation: none !important; transition: none !important; }
+      .scan::after { top: 40%; }
+    }
+  </style>
+</head>
+<body class="bg-[#eceefa] text-ink break-keep [overflow-wrap:anywhere]">
+  <div id="root"><p class="p-10 text-center text-muted">불러오는 중</p></div>
+  <script type="text/babel" data-presets="react">
+// ========================================
+// 🪝 React Hooks
+// ========================================
+const { useState, useEffect, useRef, useCallback } = React
+
+// ========================================
+// 📦 데모 데이터
+// ========================================
+// 데모 데이터: 스타일 프리셋, 샘플 인물, 진행 단계 문구
+
+// swatch: 재질 미리보기 구슬, 나머지는 lib/stylize.js 가 쓰는 렌더 설정
+const STYLES = [
+  {
+    id: 'classic',
+    name: '클래식 3D',
+    desc: '부드러운 애니메이션 캐릭터',
+    swatch: 'radial-gradient(circle at 34% 28%, #fff 0 6%, #ffd9c2 22%, #f08f86 58%, #6e4a9e 100%)',
+    render: {
+      sigma: 34, sat: 1.22, contrast: 0.22, clarity: 0.5, depth: 7, diffuse: 0.5,
+      spec: 0.2, shine: 18, levels: 0, grain: 0, ink: 0,
+      shadow: [92, 50, 130], shadowAmt: 0.2,
+      light: [255, 226, 196], lightAmt: 0.16,
+      rim: [120, 190, 255], rimAmt: 0.7,
+      backdrop: [[140, 168, 255], [255, 198, 216]],
+    },
+  },
+  {
+    id: 'clay',
+    name: '클레이',
+    desc: '손으로 빚은 점토 인형',
+    swatch: 'radial-gradient(circle at 36% 30%, #ffe9c9 0 8%, #f6a868 40%, #d9653f 78%, #9c3d2c 100%)',
+    render: {
+      sigma: 48, sat: 1.08, contrast: 0.06, clarity: 0.3, depth: 11, diffuse: 0.72,
+      spec: 0.06, shine: 6, levels: 9, grain: 0.022, ink: 0,
+      shadow: [130, 62, 40], shadowAmt: 0.2,
+      light: [255, 232, 190], lightAmt: 0.2,
+      rim: [255, 240, 210], rimAmt: 0.25,
+      backdrop: [[255, 212, 110], [255, 152, 108]],
+    },
+  },
+  {
+    id: 'vinyl',
+    name: '비닐 피규어',
+    desc: '반짝이는 수집용 토이',
+    swatch: 'radial-gradient(circle at 32% 27%, #fff 0 14%, #9ff3e4 20%, #19b7b0 55%, #1d3f9e 100%)',
+    render: {
+      sigma: 56, sat: 1.4, contrast: 0.38, clarity: 0.35, depth: 10, diffuse: 0.42,
+      spec: 0.7, shine: 34, levels: 0, grain: 0, ink: 0,
+      shadow: [30, 50, 140], shadowAmt: 0.22,
+      light: [235, 255, 250], lightAmt: 0.14,
+      rim: [140, 255, 235], rimAmt: 0.9,
+      backdrop: [[112, 224, 206], [92, 140, 255]],
+    },
+  },
+  {
+    id: 'hero',
+    name: '게임 히어로',
+    desc: '명암이 굵은 게임 캐릭터',
+    swatch: 'radial-gradient(circle at 34% 28%, #fff3b0 0 7%, #ffb42e 28%, #a5345f 66%, #211648 100%)',
+    render: {
+      sigma: 30, sat: 1.36, contrast: 0.55, clarity: 0.9, depth: 10, diffuse: 0.66,
+      spec: 0.32, shine: 20, levels: 7, grain: 0, ink: 1.5,
+      shadow: [40, 20, 90], shadowAmt: 0.32,
+      light: [255, 210, 130], lightAmt: 0.22,
+      rim: [255, 180, 60], rimAmt: 1,
+      backdrop: [[48, 38, 122], [172, 62, 132]],
+    },
+  },
+]
+
+const getStyle = (id) => STYLES.find((s) => s.id === id) ?? STYLES[0]
+
+const DEMO_STEPS = ['사진을 읽는 중', '표면을 다듬는 중', '조명을 비추는 중', '진열대에 올리는 중']
+const AI_STEPS = ['사진을 준비하는 중', 'AI가 그리는 중', '결과를 받는 중']
+
+// 직접 그린 샘플 인물 (실존 인물 아님)
+function portrait({ bg, skin, hair, shirt, hairShape, glasses }) {
+  const hairBack = {
+    bob: `<path d="M180 420C170 210 270 150 360 150s190 60 180 270c-4 90 10 160 30 200-70 30-120 20-150-10H300c-30 30-80 40-150 10 20-40 34-110 30-200z" fill="${hair}"/>`,
+    short: '',
+    bun: `<circle cx="360" cy="165" r="86" fill="${hair}"/>`,
+  }[hairShape]
+  const hairFront = {
+    bob: `<path d="M214 400c0-140 66-204 146-204s150 62 148 200c-60-14-112-60-134-112-30 60-90 104-160 116z" fill="${hair}"/>`,
+    short: `<path d="M208 400c-22-150 58-232 156-232 110 0 176 72 148 236-14-60-30-92-52-116-60 26-150 30-212 0-22 24-34 58-40 112z" fill="${hair}"/>`,
+    bun: `<path d="M212 404c-10-132 56-206 148-206s158 72 148 208c-30-72-70-112-108-128-44 58-112 96-188 126z" fill="${hair}"/>`,
+  }[hairShape]
+  const specs = glasses
+    ? `<g fill="none" stroke="#2b2440" stroke-width="10"><circle cx="297" cy="412" r="48"/><circle cx="423" cy="412" r="48"/><path d="M345 406q15-12 30 0"/></g>`
+    : ''
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="900" viewBox="0 0 720 900">
+<rect width="720" height="900" fill="${bg}"/>
+${hairBack}
+<path d="M110 900c10-170 110-240 250-240s240 70 250 240z" fill="${shirt}"/>
+<path d="M312 540h96v120q-48 46-96 0z" fill="${skin}"/>
+<path d="M312 560q48 50 96 0v34q-48 44-96 0z" fill="#000" opacity=".12"/>
+<ellipse cx="212" cy="424" rx="28" ry="38" fill="${skin}"/>
+<ellipse cx="508" cy="424" rx="28" ry="38" fill="${skin}"/>
+<path d="M216 374c0-112 62-164 144-164s144 52 144 164c0 130-70 224-144 224s-144-94-144-224z" fill="${skin}"/>
+${hairFront}
+<g stroke="${hair}" stroke-width="13" stroke-linecap="round" fill="none"><path d="M266 360q30-16 60-4"/><path d="M394 356q30-12 60 4"/></g>
+<g fill="#241c33"><ellipse cx="298" cy="412" rx="19" ry="24"/><ellipse cx="422" cy="412" rx="19" ry="24"/></g>
+<g fill="#fff"><circle cx="305" cy="403" r="7"/><circle cx="429" cy="403" r="7"/></g>
+<g fill="#ff6f7d" opacity=".35"><ellipse cx="262" cy="470" rx="30" ry="18"/><ellipse cx="458" cy="470" rx="30" ry="18"/></g>
+<path d="M358 420q-16 50-6 60 10 8 26 0" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="9" stroke-linecap="round"/>
+<path d="M312 508q48 48 96 0" fill="#8d2f45" stroke="#8d2f45" stroke-width="9" stroke-linejoin="round"/>
+${specs}
+</svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+const SAMPLES = [
+  {
+    id: 's1',
+    name: '샘플 지우',
+    src: portrait({ bg: '#9fd3c7', skin: '#f6c7a5', hair: '#3a2a3f', shirt: '#ff7a59', hairShape: 'bob' }),
+    style: 'classic',
+  },
+  {
+    id: 's2',
+    name: '샘플 민호',
+    src: portrait({ bg: '#f4d58d', skin: '#e8b08a', hair: '#2a2438', shirt: '#3b6fd8', hairShape: 'short', glasses: true }),
+    style: 'clay',
+  },
+  {
+    id: 's3',
+    name: '샘플 하린',
+    src: portrait({ bg: '#c9b6f2', skin: '#fbd3b6', hair: '#8a4b2f', shirt: '#2fae8f', hairShape: 'bun' }),
+    style: 'vinyl',
+  },
+]
+
+// ========================================
+// 🖼️ 데모용 렌더러
+// ========================================
+// 데모용 "3D 느낌" 렌더러. AI 가 아니라 픽셀 처리입니다.
+// 순서: 4:5 로 자르기 → 토이 비율로 부풀리기 → 표면 매끈하게 → 명암으로 입체 조명 → 배경 흐리기
+
+const W = 720
+const H = 900
+
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v)
+const smooth = (a, b, x) => {
+  const t = clamp((x - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+function canvas() {
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  return c
+}
+
+// 위쪽에 얼굴이 있는 경우가 많아 세로는 살짝 위를 남긴다
+function cropOriginal(img) {
+  const c = canvas()
+  const ctx = c.getContext('2d', { willReadFrequently: true })
+  const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight)
+  const sw = W / scale
+  const sh = H / scale
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, W, H)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) * 0.35, sw, sh, 0, 0, W, H)
+  return c
+}
+
+// 얼굴 근처를 볼록하게 키워 캐릭터 비율을 만든다
+function bulge(src, strength) {
+  const out = new Uint8ClampedArray(src.length)
+  const cx = W / 2
+  const cy = H * 0.42
+  const R = W * 0.52
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const dx = x - cx
+      const dy = y - cy
+      const r2 = (dx * dx + dy * dy) / (R * R)
+      const k = r2 < 1 ? 1 - strength * (1 - r2) ** 2 : 1
+      const sx = clamp(cx + dx * k, 0, W - 1.001)
+      const sy = clamp(cy + dy * k, 0, H - 1.001)
+      const x0 = sx | 0
+      const y0 = sy | 0
+      const fx = sx - x0
+      const fy = sy - y0
+      const i = (y * W + x) * 4
+      const a = (y0 * W + x0) * 4
+      const b = a + W * 4
+      for (let c = 0; c < 4; c++) {
+        out[i + c] =
+          (src[a + c] * (1 - fx) + src[a + 4 + c] * fx) * (1 - fy) +
+          (src[b + c] * (1 - fx) + src[b + 4 + c] * fx) * fy
+      }
+    }
+  }
+  return out
+}
+
+// 윤곽선은 지키고 피부 같은 면만 매끈하게 (가로, 세로로 나눈 bilateral)
+function smoothSurface(data, sigma) {
+  const radius = 7
+  const range = new Float32Array(766)
+  for (let d = 0; d < range.length; d++) range[d] = Math.exp(-(d * d) / (2 * sigma * sigma))
+  const spatial = Array.from({ length: radius * 2 + 1 }, (_, i) => Math.exp(-((i - radius) ** 2) / (2 * 25)))
+
+  let src = data
+  let dst = new Uint8ClampedArray(data.length)
+  for (let pass = 0; pass < 4; pass++) {
+    const horizontal = pass % 2 === 0
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4
+        const r0 = src[i]
+        const g0 = src[i + 1]
+        const b0 = src[i + 2]
+        let r = 0
+        let g = 0
+        let b = 0
+        let sum = 0
+        for (let k = -radius; k <= radius; k++) {
+          const j = horizontal ? (y * W + clamp(x + k, 0, W - 1)) * 4 : (clamp(y + k, 0, H - 1) * W + x) * 4
+          const diff = Math.abs(src[j] - r0) + Math.abs(src[j + 1] - g0) + Math.abs(src[j + 2] - b0)
+          const w = spatial[k + radius] * range[diff]
+          r += src[j] * w
+          g += src[j + 1] * w
+          b += src[j + 2] * w
+          sum += w
+        }
+        dst[i] = r / sum
+        dst[i + 1] = g / sum
+        dst[i + 2] = b / sum
+        dst[i + 3] = 255
+      }
+    }
+    const next = src === data ? new Uint8ClampedArray(data.length) : src
+    src = dst
+    dst = next
+  }
+  return src
+}
+
+function boxBlur(src, r) {
+  const tmp = new Float32Array(W * H)
+  const out = new Float32Array(W * H)
+  const n = r * 2 + 1
+  for (let y = 0; y < H; y++) {
+    const row = y * W
+    let sum = 0
+    for (let x = -r; x <= r; x++) sum += src[row + clamp(x, 0, W - 1)]
+    for (let x = 0; x < W; x++) {
+      tmp[row + x] = sum / n
+      sum += src[row + Math.min(W - 1, x + r + 1)] - src[row + Math.max(0, x - r)]
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    let sum = 0
+    for (let y = -r; y <= r; y++) sum += tmp[clamp(y, 0, H - 1) * W + x]
+    for (let y = 0; y < H; y++) {
+      out[y * W + x] = sum / n
+      sum += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x]
+    }
+  }
+  return out
+}
+
+// 점토의 손자국 같은 완만한 요철 (같은 입력이면 같은 결과)
+function bumps(x, y) {
+  const hash = (i, j) => {
+    const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453
+    return s - Math.floor(s)
+  }
+  const cell = 14
+  const i = Math.floor(x / cell)
+  const j = Math.floor(y / cell)
+  const fx = smooth(0, 1, x / cell - i)
+  const fy = smooth(0, 1, y / cell - j)
+  const top = hash(i, j) * (1 - fx) + hash(i + 1, j) * fx
+  const bot = hash(i, j + 1) * (1 - fx) + hash(i + 1, j + 1) * fx
+  return top * (1 - fy) + bot * fy - 0.5
+}
+
+function stylize(img, o, amount) {
+  const out = cropOriginal(img)
+  const ctx = out.getContext('2d', { willReadFrequently: true })
+  const image = ctx.getImageData(0, 0, W, H)
+
+  const warped = bulge(image.data, amount * 0.22)
+  const soft = smoothSurface(warped, o.sigma * (0.7 + amount * 0.6))
+
+  const N = W * H
+  const lum = new Float32Array(N)
+  const channel = [new Float32Array(N), new Float32Array(N), new Float32Array(N)]
+  for (let p = 0; p < N; p++) {
+    const i = p * 4
+    lum[p] = (soft[i] * 0.299 + soft[i + 1] * 0.587 + soft[i + 2] * 0.114) / 255
+    for (let c = 0; c < 3; c++) channel[c][p] = soft[i + c]
+  }
+
+  const wide = boxBlur(boxBlur(lum, 24), 24)
+  const height = boxBlur(boxBlur(lum, 6), 6) // 밝기를 높이로 보고 조명을 비춘다
+  if (o.grain) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) height[y * W + x] += bumps(x, y) * o.grain
+  }
+  const back = channel.map((c) => boxBlur(boxBlur(c, 14), 14))
+
+  // 왼쪽 위에서 오는 주 조명
+  const L = [-0.5, -0.62, 0.6]
+  const Ln = Math.hypot(...L)
+  const [lx, ly, lz] = L.map((v) => v / Ln)
+  const Hn = Math.hypot(lx, ly, lz + 1)
+  const [hx, hy, hz] = [lx / Hn, ly / Hn, (lz + 1) / Hn]
+  const flatSpec = hz ** o.shine
+  const depth = o.depth * (0.6 + amount * 0.8)
+  const data = image.data
+  const rgb = [0, 0, 0]
+
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const p = y * W + x
+      const i = p * 4
+      const gx = height[y * W + Math.min(W - 1, x + 3)] - height[y * W + Math.max(0, x - 3)]
+      const gy = height[Math.min(H - 1, y + 3) * W + x] - height[Math.max(0, y - 3) * W + x]
+      let nx = -gx * depth
+      let ny = -gy * depth
+      const len = Math.sqrt(nx * nx + ny * ny + 1)
+      nx /= len
+      ny /= len
+      const nz = 1 / len
+
+      const shade = 1 + (nx * lx + ny * ly + nz * lz - lz) * o.diffuse
+      const spec = Math.max(0, Math.max(0, nx * hx + ny * hy + nz * hz) ** o.shine - flatSpec) * o.spec * 255
+      const rim = Math.max(0, nx - 0.12) * o.rimAmt
+
+      const l = lum[p]
+      const volume = (l - wide[p]) * o.clarity * 255
+      let tone = l + (l * l * (3 - 2 * l) - l) * o.contrast
+      if (o.levels) {
+        const q = tone * o.levels
+        const step = (Math.floor(q) + smooth(0.3, 0.7, q - Math.floor(q))) / o.levels
+        tone += (step - tone) * 0.75
+      }
+      const toneShift = (tone - l) * 255
+      const gray = l * 255
+      const dark = (1 - l) * (1 - l) * o.shadowAmt
+      const bright = l * l * o.lightAmt
+      const ink = o.ink ? 1 - clamp((Math.abs(gx) + Math.abs(gy) - 0.05) * o.ink * 4, 0, 0.6) : 1
+
+      for (let c = 0; c < 3; c++) {
+        let v = gray + (soft[i + c] - gray) * o.sat + toneShift + volume
+        v += (o.shadow[c] - v) * dark
+        v += (o.light[c] - v) * bright
+        v = v * shade * ink + spec
+        v += (o.rim[c] - v) * clamp(rim, 0, 0.75)
+        rgb[c] = v
+      }
+
+      // 가운데 인물은 또렷하게, 바깥은 스튜디오 배경으로 녹인다
+      const ex = (x - W / 2) / (W * 0.5)
+      const ey = (y - H * 0.55) / (H * 0.56)
+      const focus = y > H * 0.7 && Math.abs(ex) < 0.62 ? 1 : 1 - smooth(0.74, 1.12, Math.hypot(ex, ey))
+      const t = y / H
+      for (let c = 0; c < 3; c++) {
+        const studio = o.backdrop[0][c] * (1 - t) + o.backdrop[1][c] * t
+        const outside = back[c][p] * 0.22 + studio * 0.78
+        data[i + c] = outside + (rgb[c] - outside) * focus
+      }
+      data[i + 3] = 255
+    }
+  }
+
+  ctx.putImageData(image, 0, 0)
+  return out
+}
+
+// ========================================
+// 🔌 API 와 생성 로직
+// ========================================
+const API_BASE_URL = '/api'
+const OPEN_ERROR = '이 파일은 열 수 없어요. JPG, PNG, WEBP 사진을 넣어 주세요.'
+
+function useFetch(endpoint) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}${endpoint}`)
+      .then((res) => res.json())
+      .then(setData)
+      .catch(setError)
+      .finally(() => setLoading(false))
+  }, [endpoint])
+
+  return { data, loading, error }
+}
+
+// 화면에 그대로 보여줄 수 있는 오류
+class GenerateError extends Error {}
+
+let serial = 0
+const newId = () => `r${Date.now()}-${++serial}`
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => (img.naturalWidth ? resolve(img) : reject(new Error('empty image')))
+    img.onerror = () => reject(new Error('image load failed'))
+    img.src = src
+  })
+}
+
+const beforeOf = (img) => cropOriginal(img).toDataURL('image/jpeg', 0.9)
+
+// 보내기 전에 긴 변 1536px JPEG 로 다시 저장한다. 용량이 줄고 촬영 위치 같은 메타데이터가 빠진다.
+function toUpload(img) {
+  const scale = Math.min(1, 1536 / Math.max(img.naturalWidth, img.naturalHeight))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.naturalWidth * scale)
+  c.height = Math.round(img.naturalHeight * scale)
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, c.width, c.height)
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, c.width, c.height)
+  return c.toDataURL('image/jpeg', 0.92)
+}
+
+async function generateWithAi({ src, name, styleId, amount, onStep }) {
+  onStep(0)
+  const img = await loadImage(src)
+  const image = toUpload(img)
+
+  onStep(1)
+  let res
+  try {
+    res = await fetch(`${API_BASE_URL}/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image, styleId, amount }),
+    })
+  } catch {
+    throw new GenerateError('서버에 연결하지 못했어요. 앱 서버가 켜져 있는지 확인해 주세요.')
+  }
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body.data?.image) {
+    throw new GenerateError(body.message ?? '이미지를 만들지 못했어요. 다시 해 주세요.')
+  }
+
+  onStep(2)
+  await loadImage(body.data.image)
+  return { id: newId(), name, styleId, url: body.data.image, beforeUrl: beforeOf(img) }
+}
+
+// 데모: 진행 연출 없이 바로 렌더 (예시 진열용)
+async function renderDemo({ src, name, styleId, amount }) {
+  const img = await loadImage(src)
+  await wait(30) // 화면이 먼저 그려지도록 양보
+  const url = stylize(img, getStyle(styleId).render, amount / 100).toDataURL('image/png')
+  return { id: newId(), name, styleId, url, beforeUrl: beforeOf(img) }
+}
+
+// 데모: 실제 서비스처럼 단계가 보이도록 잠깐씩 기다린다
+async function generateDemo({ onStep, ...options }) {
+  onStep(0)
+  await wait(500)
+  onStep(1)
+  await wait(500)
+  onStep(2)
+  await wait(400)
+  const item = await renderDemo(options)
+  onStep(3)
+  await wait(450)
+  return item
+}
+
+// ========================================
+// 🎨 Design System Components
+// ========================================
+function Button({ variant = 'primary', size = 'md', href, className = '', children, ...props }) {
+  const variants = {
+    primary:
+      'bg-cobalt text-white font-display shadow-[0_6px_0_#252c9e] enabled:active:translate-y-1 enabled:active:shadow-[0_2px_0_#252c9e] disabled:bg-[#a4a8cf] disabled:shadow-[0_6px_0_#8387b0] disabled:cursor-default',
+    secondary: 'bg-ink text-white font-bold',
+    danger: 'bg-[#a3152f] text-white font-bold',
+    ghost: 'bg-transparent',
+  }
+  const sizes = {
+    sm: '',
+    md: 'rounded-[14px] px-[18px] py-2.5',
+    lg: 'rounded-[18px] px-5 py-3.5 text-[1.3rem]',
+  }
+  const classes = `cursor-pointer text-center ${variants[variant]} ${sizes[size]} ${className}`
+
+  if (href) {
+    return (
+      <a href={href} className={classes} {...props}>
+        {children}
+      </a>
+    )
+  }
+  return (
+    <button type="button" className={classes} {...props}>
+      {children}
+    </button>
+  )
+}
+
+function Input({ type = 'text', label, error, className = '', ...props }) {
+  return (
+    <label className={`block ${className}`}>
+      {label && <span className="block">{label}</span>}
+      <input type={type} className="m-0 w-full accent-cobalt" {...props} />
+      {error && <span className="block text-[#a3152f]">{error}</span>}
+    </label>
+  )
+}
+
+function Card({ className = '', children }) {
+  return <div className={`rounded-[20px] bg-white px-[18px] py-3 ${className}`}>{children}</div>
+}
+
+function Badge({ className = '', children }) {
+  return <strong className={`shrink-0 rounded-full bg-sun px-2.5 py-0.5 text-ink ${className}`}>{children}</strong>
+}
+
+// ========================================
+// 🧩 Common / Layout Components
+// ========================================
+const FOCUS_WITHIN =
+  'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-cobalt'
+
+function Header({ mode }) {
+  return (
+    <header className="mb-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="flex items-center gap-2.5 font-display text-[1.6rem]">
+        <span
+          aria-hidden="true"
+          className="h-[30px] w-[30px] rounded-full"
+          style={{ background: 'radial-gradient(circle at 34% 30%, #fff 0 8%, #8d95ff 30%, #3b45e8 62%, #252c9e)' }}
+        />
+        토이미
+      </div>
+      {mode !== 'checking' && (
+        <p className="flex max-w-[62ch] items-center gap-2.5 text-[0.82rem] text-muted">
+          <Badge>{mode === 'ai' ? 'AI 생성' : '데모 모드'}</Badge>
+          {mode === 'ai'
+            ? '만들기를 누르면 사진이 Fal(fal.ai) 서버로 전송돼 AI가 새로 그려요.'
+            : 'AI 생성이 꺼져 있어 브라우저 필터로 흉내 내요. .env에 FAL_KEY를 넣고 새로고침하면 AI가 그려요.'}
+        </p>
+      )}
+    </header>
+  )
+}
+
+function UploadBox({ photo, disabled, onFile, onSample }) {
+  const [over, setOver] = useState(false)
+  const frame = over
+    ? 'border-solid border-cobalt bg-[#f4f5ff]'
+    : `bg-white hover:border-cobalt hover:bg-[#f4f5ff] ${photo ? 'border-solid border-line' : 'border-dashed border-cobalt'}`
+
+  return (
+    <div>
+      <label
+        className={`flex min-h-[112px] cursor-pointer items-center gap-3.5 rounded-[22px] border-[3px] p-[18px] text-[0.86rem] text-muted ${FOCUS_WITHIN} ${frame}`}
+        onDragEnter={() => setOver(true)}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setOver(false)}
+        onDrop={() => setOver(false)}
+      >
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          disabled={disabled}
+          onChange={(e) => {
+            onFile(e.target.files?.[0])
+            e.target.value = '' // 같은 파일을 다시 고를 수 있게
+          }}
+        />
+        {photo ? (
+          <>
+            <img src={photo.src} alt="" className="h-[78px] w-[62px] shrink-0 rounded-xl object-cover object-[50%_35%]" />
+            <span>
+              <strong className="block text-[1.05rem] text-ink">{photo.name}</strong>
+              다른 사진으로 바꾸기
+            </span>
+          </>
+        ) : (
+          <span>
+            <strong className="block text-[1.05rem] text-ink">내 사진 넣기</strong>
+            눌러서 고르거나, 끌어 놓거나, 붙여넣으세요. 얼굴이 가운데인 정면 사진이 잘 나와요.
+          </span>
+        )}
+      </label>
+
+      <div className="samples mt-3 flex items-center gap-2 text-[0.86rem] text-muted">
+        <span className="mr-1">사진이 없다면</span>
+        {SAMPLES.map((s) => (
+          <Button
+            key={s.id}
+            variant="ghost"
+            size="sm"
+            className={`h-[46px] w-[46px] overflow-hidden rounded-full border-[3px] ${photo?.src === s.src ? 'border-cobalt' : 'border-transparent'}`}
+            disabled={disabled}
+            aria-pressed={photo?.src === s.src}
+            aria-label={`${s.name} 사진 쓰기`}
+            title={s.name}
+            onClick={() => onSample(s)}
+          >
+            <img src={s.src} alt="" className="h-full w-full object-cover object-[50%_30%]" />
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function StylePicker({ value, onChange, disabled }) {
+  return (
+    <fieldset disabled={disabled}>
+      <legend className="mb-2 font-bold">스타일</legend>
+      <div className="grid grid-cols-2 gap-2">
+        {STYLES.map((s) => (
+          <label
+            key={s.id}
+            className={`style-option flex cursor-pointer flex-col gap-2 rounded-[18px] border-[3px] p-3 ${FOCUS_WITHIN} ${value === s.id ? 'border-cobalt bg-white' : 'border-transparent'}`}
+          >
+            <input type="radio" name="style" className="sr-only" checked={value === s.id} onChange={() => onChange(s.id)} />
+            <span aria-hidden="true" className="h-10 w-10 rounded-full" style={{ background: s.swatch }} />
+            <span>
+              <strong className="block text-[0.95rem]">{s.name}</strong>
+              <small className="block text-[0.76rem] leading-[1.45] text-muted">{s.desc}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function Stage({ mode, result, photo, step, style }) {
+  const [split, setSplit] = useState(0) // 왼쪽에 원본이 보이는 비율
+  const [seconds, setSeconds] = useState(0)
+  const busy = step !== null
+  const steps = mode === 'ai' ? AI_STEPS : DEMO_STEPS
+  const drawing = busy && mode === 'ai' && step === 1 // 걸리는 시간을 알 수 없는 구간
+  const [top, bottom] = style.render.backdrop
+
+  useEffect(() => setSplit(0), [result?.id])
+
+  useEffect(() => {
+    if (!busy) return
+    setSeconds(0)
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
+    return () => clearInterval(timer)
+  }, [busy])
+
+  // 마우스를 따라 살짝 기울어지는 피규어 카드
+  const tilt = (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const el = e.currentTarget
+    const box = el.getBoundingClientRect()
+    const x = (e.clientX - box.left) / box.width
+    const y = (e.clientY - box.top) / box.height
+    el.style.setProperty('--ry', `${(x - 0.5) * 14}deg`)
+    el.style.setProperty('--rx', `${(0.5 - y) * 10}deg`)
+    el.style.setProperty('--gx', `${x * 100}%`)
+    el.style.setProperty('--gy', `${y * 100}%`)
+  }
+  const untilt = (e) => {
+    e.currentTarget.style.setProperty('--ry', '0deg')
+    e.currentTarget.style.setProperty('--rx', '0deg')
+  }
+
+  const fill = 'absolute inset-0 h-full w-full object-cover'
+  const emptyText =
+    mode === 'ai' ? '사진을 넣고 만들기를 누르면 여기에 캐릭터가 올라와요' : mode === 'demo' ? '예시를 만드는 중' : '불러오는 중'
+
+  return (
+    <section
+      aria-label="결과"
+      className="rounded-3xl px-3.5 pb-3.5 pt-5 min-[901px]:rounded-[32px] min-[901px]:px-6 min-[901px]:pb-5 min-[901px]:pt-8"
+      style={{ background: `linear-gradient(rgb(${top}), rgb(${bottom}))` }}
+    >
+      <div className="plinth relative mx-auto w-full max-w-[440px] pb-[34px]">
+        <div
+          className="figure relative z-10 aspect-[4/5] overflow-hidden rounded-[28px] border-8 border-white bg-white"
+          onPointerMove={tilt}
+          onPointerLeave={untilt}
+        >
+          {busy ? (
+            <>
+              <img src={photo.src} alt="" className={`${fill} object-[50%_35%] brightness-[0.85] saturate-50`} />
+              <span className="scan" aria-hidden="true" />
+            </>
+          ) : result ? (
+            <>
+              <img className={`result-image ${fill}`} src={result.url} alt={`${result.name}을(를) ${getStyle(result.styleId).name} 스타일로 만든 결과`} />
+              <img src={result.beforeUrl} alt="" className={`before ${fill}`} style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }} />
+              {split > 0 && split < 100 && <span className="absolute inset-y-0 -ml-[1.5px] w-[3px] bg-white" style={{ left: `${split}%` }} />}
+              <span className="glare" aria-hidden="true" />
+            </>
+          ) : (
+            <span className="absolute inset-0 grid place-items-center p-8 text-center text-muted">{emptyText}</span>
+          )}
+        </div>
+      </div>
+
+      <Card className="mt-[34px] flex min-h-[76px] flex-wrap items-center gap-4 min-[901px]:flex-nowrap">
+        {busy ? (
+          <div className="progress flex-1" role="status">
+            <strong>{steps[step]}</strong>
+            {mode === 'ai' && <span className="ml-2 text-[0.84rem] tabular-nums text-muted" aria-hidden="true">{seconds}초</span>}
+            <progress className="h-2 w-full accent-cobalt" max={steps.length} value={drawing ? undefined : step + 1} />
+          </div>
+        ) : result ? (
+          <>
+            <Input
+              type="range"
+              min="0"
+              max="100"
+              className="min-w-0 flex-1 text-[0.84rem] text-muted"
+              label={result.isDemo ? '필터로 만든 예시예요. 밀어서 원본 보기' : '밀어서 원본 보기'}
+              value={split}
+              onChange={(e) => setSplit(Number(e.target.value))}
+            />
+            <Button
+              variant="secondary"
+              className="save shrink-0"
+              href={result.url}
+              download={`toyme-${result.styleId}.${result.url.startsWith('data:image/jpeg') ? 'jpg' : 'png'}`}
+            >
+              이미지 저장
+            </Button>
+          </>
+        ) : (
+          <p className="text-[0.84rem] text-muted">결과가 나오면 원본과 비교하고 저장할 수 있어요.</p>
+        )}
+      </Card>
+    </section>
+  )
+}
+
+function Shelf({ items, activeId, disabled, onSelect }) {
+  return (
+    <section className="shelf mt-7">
+      <h2 className="mb-2.5 font-display text-[1.3rem]">내 진열장</h2>
+      <ul className="flex min-h-[148px] items-end gap-3.5 overflow-x-auto rounded border-b-[10px] border-shelf px-2.5 pt-1">
+        {items.length === 0 && <li className="self-center text-[0.86rem] text-muted">만든 캐릭터가 여기에 쌓여요.</li>}
+        {items.map((item) => (
+          <li key={item.id} className="shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-[92px] pb-2"
+              disabled={disabled}
+              aria-pressed={item.id === activeId}
+              onClick={() => onSelect(item)}
+            >
+              <img
+                src={item.url}
+                alt=""
+                className={`h-[115px] w-[92px] rounded-xl border-[3px] object-cover transition-transform ${item.id === activeId ? '-translate-y-1 border-cobalt' : 'border-white'}`}
+              />
+              <span className="mt-1 block text-[0.74rem] leading-[1.4]">
+                {getStyle(item.styleId).name}
+                {item.isDemo && <small className="block text-muted">예시</small>}
+              </span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// ========================================
+// 📄 Page Components
+// ========================================
+function StudioPage({ mode }) {
+  const [photo, setPhoto] = useState(null) // { src, name }
+  const [styleId, setStyleId] = useState('classic')
+  const [amount, setAmount] = useState(45)
+  const [step, setStep] = useState(null) // 숫자면 생성 중
+  const [result, setResult] = useState(null)
+  const [shelf, setShelf] = useState([])
+  const [error, setError] = useState('')
+  const stageRef = useRef(null)
+  const busyRef = useRef(false)
+  const pickRef = useRef(0)
+  const busy = step !== null
+
+  // 데모 모드일 때만 필터로 만든 예시를 진열한다.
+  // (AI 는 버튼을 눌렀을 때만 호출해서 크레딧이 몰래 쓰이지 않게 한다)
+  useEffect(() => {
+    if (mode !== 'demo') return
+    let cancelled = false
+    ;(async () => {
+      for (const sample of SAMPLES) {
+        const item = await renderDemo({ src: sample.src, name: sample.name, styleId: sample.style, amount: 45 })
+        if (cancelled) return
+        const demo = { ...item, id: `demo-${sample.id}`, isDemo: true }
+        setShelf((list) => (list.some((x) => x.id === demo.id) ? list : [...list, demo]))
+        setResult((current) => current ?? demo)
+      }
+    })().catch(() => !cancelled && setError('예시를 만들지 못했어요. 새로고침해 주세요.'))
+    return () => {
+      cancelled = true
+    }
+  }, [mode])
+
+  const pickFile = useCallback(async (file) => {
+    if (!file || busyRef.current) return
+    if (!file.type.startsWith('image/')) return setError(OPEN_ERROR)
+    const pick = ++pickRef.current
+    const src = URL.createObjectURL(file)
+    try {
+      await loadImage(src)
+    } catch {
+      URL.revokeObjectURL(src)
+      if (pick === pickRef.current) setError(OPEN_ERROR)
+      return
+    }
+    if (pick !== pickRef.current) return URL.revokeObjectURL(src)
+    setError('')
+    setPhoto({ src, name: file.name || '붙여넣은 사진' })
+  }, [])
+
+  // 쓰지 않는 사진 URL 정리
+  useEffect(() => {
+    const src = photo?.src
+    return () => {
+      if (src?.startsWith('blob:')) URL.revokeObjectURL(src)
+    }
+  }, [photo])
+
+  // 화면 어디에나 끌어 놓기, 붙여넣기
+  useEffect(() => {
+    const onDragOver = (e) => e.preventDefault()
+    const onDrop = (e) => {
+      e.preventDefault()
+      pickFile(e.dataTransfer?.files?.[0])
+    }
+    const onPaste = (e) => {
+      const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'))
+      if (file) pickFile(file)
+    }
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('drop', onDrop)
+    window.addEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('drop', onDrop)
+      window.removeEventListener('paste', onPaste)
+    }
+  }, [pickFile])
+
+  const pickSample = (sample) => {
+    pickRef.current++
+    setError('')
+    setPhoto({ src: sample.src, name: sample.name })
+  }
+
+  const generate = async () => {
+    if (!photo || mode === 'checking' || busyRef.current) return
+    busyRef.current = true
+    setError('')
+    setStep(0)
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    try {
+      const make = mode === 'ai' ? generateWithAi : generateDemo
+      const item = await make({ src: photo.src, name: photo.name, styleId, amount, onStep: setStep })
+      setResult(item)
+      setShelf((list) => [item, ...list].slice(0, 12))
+    } catch (e) {
+      console.error(e)
+      setError(e instanceof GenerateError ? e.message : '이미지를 만들지 못했어요. 다른 사진으로 다시 해 주세요.')
+    } finally {
+      busyRef.current = false
+      setStep(null)
+    }
+  }
+
+  return (
+    <main className="grid grid-cols-1 items-start gap-8 min-[901px]:grid-cols-[360px_minmax(0,1fr)] min-[901px]:gap-10">
+      <section className="flex flex-col gap-[22px]" aria-label="만들기 설정">
+        <h1 className="font-display text-[2.3rem] leading-[1.18] min-[901px]:text-[2.7rem]">
+          내 사진을{' '}
+          <br className="hidden min-[901px]:block" />
+          3D 캐릭터로
+        </h1>
+
+        <UploadBox photo={photo} disabled={busy} onFile={pickFile} onSample={pickSample} />
+
+        <StylePicker value={styleId} onChange={setStyleId} disabled={busy} />
+
+        <Input
+          type="range"
+          min="0"
+          max="100"
+          className="amount font-bold"
+          label={
+            <>
+              캐릭터 과장 <output className="ml-1.5 font-normal tabular-nums text-muted">{amount}</output>
+            </>
+          }
+          value={amount}
+          disabled={busy}
+          onChange={(e) => setAmount(Number(e.target.value))}
+        />
+
+        <Button size="lg" className="make" onClick={generate} disabled={!photo || busy || mode === 'checking'}>
+          {busy ? '만드는 중' : photo ? '3D 이미지 만들기' : '사진을 먼저 넣어 주세요'}
+        </Button>
+
+        {error && (
+          <p className="error text-[0.9rem] font-medium text-[#a3152f]" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+
+      <div className="display min-w-0 scroll-mt-3" ref={stageRef}>
+        <Stage mode={mode} result={result} photo={photo} step={step} style={getStyle(busy ? styleId : result?.styleId ?? styleId)} />
+        <Shelf items={shelf} activeId={result?.id} disabled={busy} onSelect={setResult} />
+      </div>
+    </main>
+  )
+}
+
+// ========================================
+// 🚀 App Component
+// ========================================
+function App() {
+  const status = useFetch('/status')
+  const mode = status.loading ? 'checking' : status.data?.data?.ai ? 'ai' : 'demo'
+
+  return (
+    <div className="mx-auto max-w-[1120px] px-6 pb-14 pt-5">
+      <Header mode={mode} />
+      <StudioPage mode={mode} />
+    </div>
+  )
+}
+
+// ========================================
+// Rendering
+// ========================================
+ReactDOM.createRoot(document.getElementById('root')).render(<App />)
+  </script>
+</body>
+</html>
