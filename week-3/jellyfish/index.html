@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>심해의 해파리</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Color Pickers */
+        .color-group {
+            margin-bottom: 16px;
+        }
+
+        .color-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            margin-bottom: 4px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-picker-container input[type="color"] {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: none;
+            padding: 0;
+        }
+
+        .color-value {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: min(1000px, calc(100vh - 40px));
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+        @media (min-width: 601px) { .sidebar { height: calc(100vh - 40px); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <!-- Headers (CUSTOMIZE THIS FOR YOUR ART) -->
+            <h1>심해의 해파리</h1>
+            <div class="subtitle">수축하고, 미끄러지고, 흘러가는 생성 아트</div>
+
+            <!-- Seed Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Seed</h3>
+                <input type="number" id="seed-input" class="seed-input" value="12345" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← Prev</button>
+                    <button class="button secondary" onclick="nextSeed()">Next →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ Random</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>Parameters</h3>
+                <div class="control-group">
+                    <label>속도</label>
+                    <div class="slider-container">
+                        <input type="range" id="speed" min="0" max="3" step="0.05" value="1" oninput="updateParam('speed', this.value)">
+                        <span class="value-display" id="speed-value">1.00</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>색상 회전</label>
+                    <div class="slider-container">
+                        <input type="range" id="hue" min="0" max="360" step="1" value="0" oninput="updateParam('hue', this.value)">
+                        <span class="value-display" id="hue-value">0°</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>해파리 수</label>
+                    <div class="slider-container">
+                        <input type="range" id="count" min="1" max="14" step="1" value="7" oninput="updateParam('count', this.value)">
+                        <span class="value-display" id="count-value">7</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>해류 세기</label>
+                    <div class="slider-container">
+                        <input type="range" id="current" min="0" max="2" step="0.05" value="1" oninput="updateParam('current', this.value)">
+                        <span class="value-display" id="current-value">1.00</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>촉수 길이</label>
+                    <div class="slider-container">
+                        <input type="range" id="tentacle" min="0.4" max="1.8" step="0.05" value="1" oninput="updateParam('tentacle', this.value)">
+                        <span class="value-display" id="tentacle-value">1.00</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>발광</label>
+                    <div class="slider-container">
+                        <input type="range" id="glow" min="0" max="1" step="0.05" value="0.6" oninput="updateParam('glow', this.value)">
+                        <span class="value-display" id="glow-value">0.60</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>잔상</label>
+                    <div class="slider-container">
+                        <input type="range" id="trail" min="0" max="0.85" step="0.05" value="0.55" oninput="updateParam('trail', this.value)">
+                        <span class="value-display" id="trail-value">0.55</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colors Section -->
+            <div class="control-section">
+                <h3>Colors</h3>
+                <div class="color-group">
+                    <label>바다색</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="water" value="#0a2a4a" oninput="updateColor('water', this.value)">
+                        <span class="color-value" id="water-value">#0a2a4a</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label>해파리 색 1</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="colorA" value="#63d8ff" oninput="updateColor('colorA', this.value)">
+                        <span class="color-value" id="colorA-value">#63d8ff</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label>해파리 색 2</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="colorB" value="#b98bff" oninput="updateColor('colorB', this.value)">
+                        <span class="color-value" id="colorB-value">#b98bff</span>
+                    </div>
+                </div>
+                <div class="color-group">
+                    <label>속무늬 색</label>
+                    <div class="color-picker-container">
+                        <input type="color" id="accent" value="#ffb3d1" oninput="updateColor('accent', this.value)">
+                        <span class="color-value" id="accent-value">#ffb3d1</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section (ALWAYS KEEP THIS) -->
+            <div class="control-section">
+                <h3>Actions</h3>
+                <div class="button-row">
+                    <button class="button secondary" onclick="initializeSystem()">Regenerate</button>
+                    <button class="button" onclick="resetParameters()">Reset</button>
+                </div>
+                <div class="button-row" style="margin-top: 8px;">
+                    <button class="button tertiary" onclick="downloadPNG()">Download PNG</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">Initializing generative art...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══ 파라미터 ═══
+        let params = {
+            seed: 12345,
+            speed: 1.0, hue: 0, count: 7, current: 1.0, tentacle: 1.0, glow: 0.6, trail: 0.55,
+            water: '#0a2a4a', colorA: '#63d8ff', colorB: '#b98bff', accent: '#ffb3d1'
+        };
+        const defaultParams = { ...params };
+        const SLIDERS = ['speed', 'hue', 'count', 'current', 'tentacle', 'glow', 'trail'];
+        const PICKERS = ['water', 'colorA', 'colorB', 'accent'];
+        const MAX_JELLY = 14;
+
+        let jellies = [], snow = [], rays = [], clock = 0, ready = false;
+
+        // ═══ 색 ═══
+        function hexToHsl(hex) {
+            const n = parseInt(hex.slice(1), 16);
+            const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+            let h = 0, s = 0;
+            if (d) {
+                s = d / (1 - Math.abs(2 * l - 1));
+                h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+                h *= 60;
+            }
+            return [h, s, l];
+        }
+        // 선택한 색에 색상(hue) 슬라이더만큼 회전을 더한다
+        function tone(hsl, a, light = 0) {
+            const h = (hsl[0] + params.hue + 360) % 360;
+            const l = Math.min(0.96, Math.max(0, hsl[2] + light));
+            return `hsla(${h.toFixed(1)},${(hsl[1] * 100).toFixed(1)}%,${(l * 100).toFixed(1)}%,${a.toFixed(3)})`;
+        }
+        function mixHsl(a, b, t) {
+            let dh = b[0] - a[0];
+            if (dh > 180) dh -= 360;
+            if (dh < -180) dh += 360;
+            return [a[0] + dh * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        }
+
+        // ═══ 해류: 시간에 따라 천천히 바뀌는 노이즈 장 ═══
+        function currentAt(x, y) {
+            const a = noise(x * 0.0016, y * 0.0016, clock * 0.0014) * TWO_PI * 2.2;
+            return [Math.cos(a) * params.current, Math.sin(a) * params.current * 0.55];
+        }
+
+        // ═══ 해파리 ═══
+        class Jelly {
+            constructor(i) {
+                // 앞의 몇 마리는 화면에 고르게 흩어지도록 자리를 나눈다
+                const slots = [[.50,.34],[.22,.60],[.78,.56],[.30,.24],[.70,.20],[.58,.74],[.14,.36],[.86,.34],[.40,.55],[.64,.45],[.20,.82],[.82,.80],[.46,.16],[.52,.92]];
+                this.z = i === 0 ? 1 : random(0.36, 0.9);
+                this.R = lerp(34, 138, Math.pow(this.z, 1.5));
+                this.x = slots[i][0] * width + random(-60, 60);
+                this.y = slots[i][1] * height + random(-60, 60) + 170;   // 미리 흘려 두는 동안 떠오를 몫
+                this.vx = 0; this.vy = 0;
+                this.phase = random(1);
+                this.rate = random(0.0062, 0.0092) * lerp(1.25, 0.85, this.z);
+                this.mix = random(1);
+                this.lean = random(-0.45, 0.45);
+                this.id = random(1000);
+                this.angle = -HALF_PI + this.lean;
+                this.c = 0;
+
+                const n = Math.round(lerp(18, 34, this.z));
+                this.tentacles = [];
+                for (let k = 0; k < n; k++) {
+                    this.tentacles.push({ a: (k + random(-0.3, 0.3)) / n * TWO_PI, len: random(0.55, 1.35), off: random(TWO_PI), pts: [] });
+                }
+                this.arms = [];
+                for (let k = 0; k < 4; k++) {
+                    this.arms.push({ a: -0.75 + k * 0.5, len: random(0.8, 1.2), off: random(TWO_PI), pts: [] });
+                }
+                this.resetChains();
+            }
+
+            resetChains() {
+                for (const t of this.tentacles) t.pts = Array.from({ length: 30 }, (_, j) => ({ x: this.x, y: this.y + j * 4 }));
+                for (const t of this.arms) t.pts = Array.from({ length: 24 }, (_, j) => ({ x: this.x, y: this.y + j * 4 }));
+            }
+
+            // 몸통 좌표(오른쪽 r, 뒤쪽 b) → 화면 좌표
+            place(r, b) {
+                const fx = Math.cos(this.angle), fy = Math.sin(this.angle);
+                return { x: this.x - fy * r - fx * b, y: this.y + fx * r - fy * b };
+            }
+
+            update(dt) {
+                this.phase = (this.phase + this.rate * dt) % 1;
+                const p = this.phase;
+                // 빠른 수축(30%), 느린 이완(70%)
+                this.c = p < 0.3 ? Math.sin(p / 0.3 * HALF_PI) : 0.5 + 0.5 * Math.cos((p - 0.3) / 0.7 * PI);
+
+                this.angle = -HALF_PI + this.lean + (noise(this.id, clock * 0.0022) - 0.5) * 1.3;
+                const thrust = p < 0.3 ? Math.sin(p / 0.3 * PI) * 0.11 * lerp(0.6, 1.1, this.z) : 0;
+                this.vx += Math.cos(this.angle) * thrust * dt;
+                this.vy += Math.sin(this.angle) * thrust * dt;
+                const drag = Math.pow(0.958, dt);
+                this.vx *= drag; this.vy *= drag;
+
+                const [cx, cy] = currentAt(this.x, this.y);
+                this.x += (this.vx + cx * 0.35 * this.z) * dt;
+                this.y += (this.vy + cy * 0.35 * this.z + 0.12 * this.z) * dt;
+
+                const reach = this.R * 6 * params.tentacle;
+                let wrapped = false;
+                if (this.y < -reach) { this.y = height + this.R * 2; wrapped = true; }
+                if (this.y > height + this.R * 3) { this.y = -this.R; wrapped = true; }
+                if (this.x < -this.R * 3) { this.x = width + this.R * 2; wrapped = true; }
+                if (this.x > width + this.R * 3) { this.x = -this.R * 2; wrapped = true; }
+                if (wrapped) this.resetChains();
+
+                const w = this.R * (1 - 0.27 * this.c);
+                const back = [-Math.cos(this.angle), -Math.sin(this.angle)];
+                for (const t of this.tentacles) {
+                    const root = this.place(Math.cos(t.a) * w * 0.97, Math.sin(t.a) * w * 0.17);
+                    this.follow(t, root, this.R * 0.115 * t.len * params.tentacle, back, dt, 1);
+                }
+                for (const t of this.arms) {
+                    const root = this.place(t.a * w * 0.3, -this.R * 0.05);
+                    this.follow(t, root, this.R * 0.085 * t.len * params.tentacle, back, dt, 0.6);
+                }
+            }
+
+            // 사슬: 각 마디가 해류를 타면서 앞 마디와의 거리를 지킨다
+            follow(t, root, seg, back, dt, wave) {
+                const pts = t.pts;
+                pts[0].x = root.x; pts[0].y = root.y;
+                const [cx, cy] = currentAt(this.x, this.y + this.R * 2);
+                for (let j = 1; j < pts.length; j++) {
+                    const q = pts[j], prev = pts[j - 1];
+                    const s = Math.sin(clock * 0.035 - j * 0.33 + t.off) * 0.42 * wave * (j / pts.length);
+                    q.x += (cx * 0.55 + s + back[0] * 0.25) * dt;
+                    q.y += (cy * 0.55 + 0.22 + back[1] * 0.25) * dt;
+                    let dx = q.x - prev.x, dy = q.y - prev.y;
+                    const d = Math.hypot(dx, dy) || 1;
+                    q.x = prev.x + dx / d * seg;
+                    q.y = prev.y + dy / d * seg;
+                }
+            }
+
+            strokeChain(ctx, pts, from, to) {
+                ctx.beginPath();
+                ctx.moveTo(pts[from].x, pts[from].y);
+                for (let j = from + 1; j < to - 1; j++) {
+                    ctx.quadraticCurveTo(pts[j].x, pts[j].y, (pts[j].x + pts[j + 1].x) / 2, (pts[j].y + pts[j + 1].y) / 2);
+                }
+                ctx.lineTo(pts[to - 1].x, pts[to - 1].y);
+                ctx.stroke();
+            }
+
+            show(ctx, base, accent) {
+                const z = this.z, R = this.R, a = lerp(0.35, 1, z);
+                const w = R * (1 - 0.27 * this.c), h = R * (0.72 + 0.3 * this.c);
+                const fade = lerp(-0.12, 0.03, z);
+
+                // 후광
+                const g = params.glow;
+                if (g > 0) {
+                    const top = this.place(0, -h * 0.35);
+                    const halo = ctx.createRadialGradient(top.x, top.y, 0, top.x, top.y, R * 2.6);
+                    halo.addColorStop(0, tone(base, 0.2 * g * a));
+                    halo.addColorStop(0.45, tone(base, 0.06 * g * a));
+                    halo.addColorStop(1, tone(base, 0));
+                    ctx.fillStyle = halo;
+                    ctx.fillRect(top.x - R * 2.6, top.y - R * 2.6, R * 5.2, R * 5.2);
+                }
+
+                // 촉수: 뿌리는 진하게, 끝은 옅게
+                ctx.lineCap = 'round';
+                for (const t of this.tentacles) {
+                    ctx.lineWidth = 1.5 * z + 0.3; ctx.strokeStyle = tone(base, 0.3 * a, fade + 0.05);
+                    this.strokeChain(ctx, t.pts, 0, 11);
+                    ctx.lineWidth = 0.9 * z + 0.2; ctx.strokeStyle = tone(base, 0.19 * a, fade);
+                    this.strokeChain(ctx, t.pts, 10, 21);
+                    ctx.strokeStyle = tone(base, 0.09 * a, fade);
+                    this.strokeChain(ctx, t.pts, 20, 30);
+                }
+
+                // 입팔: 주름진 리본
+                for (const t of this.arms) {
+                    const left = [], right = [];
+                    for (let j = 0; j < t.pts.length; j++) {
+                        const q = t.pts[j], n = t.pts[Math.min(j + 1, t.pts.length - 1)], m = t.pts[Math.max(j - 1, 0)];
+                        const dx = n.x - m.x, dy = n.y - m.y, d = Math.hypot(dx, dy) || 1;
+                        const k = 1 - j / t.pts.length;
+                        const half = R * 0.085 * k * (1 + 0.55 * Math.sin(j * 1.5 - clock * 0.06 + t.off));
+                        left.push({ x: q.x - dy / d * half, y: q.y + dx / d * half });
+                        right.push({ x: q.x + dy / d * half, y: q.y - dx / d * half });
+                    }
+                    ctx.beginPath();
+                    ctx.moveTo(left[0].x, left[0].y);
+                    for (const q of left) ctx.lineTo(q.x, q.y);
+                    for (let j = right.length - 1; j >= 0; j--) ctx.lineTo(right[j].x, right[j].y);
+                    ctx.closePath();
+                    ctx.fillStyle = tone(accent, 0.15 * a, fade); ctx.fill();
+                    ctx.strokeStyle = tone(accent, 0.3 * a, fade + 0.08); ctx.lineWidth = 0.8; ctx.stroke();
+                }
+
+                // 갓
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle + HALF_PI);
+                const bell = new Path2D();
+                bell.moveTo(-w, 0);
+                bell.bezierCurveTo(-w * 1.04, -h * 0.72, -w * 0.58, -h * 1.14, 0, -h * 1.14);
+                bell.bezierCurveTo(w * 0.58, -h * 1.14, w * 1.04, -h * 0.72, w, 0);
+                const lobes = 12;
+                for (let k = 0; k < lobes; k++) {
+                    const x0 = w - 2 * w * k / lobes, x1 = w - 2 * w * (k + 1) / lobes;
+                    const arch = x => -h * 0.2 * (1 - (x / w) ** 2);
+                    const mid = (x0 + x1) / 2;
+                    bell.quadraticCurveTo(mid, arch(mid) + R * 0.085, x1, arch(x1));
+                }
+                const body = ctx.createRadialGradient(0, -h * 0.45, 0, 0, -h * 0.45, R * 1.12);
+                body.addColorStop(0, tone(base, 0.07 * a));
+                body.addColorStop(0.62, tone(base, 0.17 * a));
+                body.addColorStop(1, tone(base, 0.52 * a, 0.08 + fade));
+                ctx.fillStyle = body; ctx.fill(bell);
+                ctx.strokeStyle = tone(base, 0.75 * a, 0.14 + fade); ctx.lineWidth = 1.6 * z + 0.3; ctx.stroke(bell);
+
+                // 방사관
+                ctx.lineWidth = 0.8;
+                ctx.strokeStyle = tone(base, 0.2 * a, 0.12);
+                for (let k = -5; k <= 5; k++) {
+                    const u = k / 5.6;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -h * 1.02);
+                    ctx.quadraticCurveTo(u * w * 1.1, -h * 0.9, u * w * 0.98, -h * 0.2 * (1 - u * u));
+                    ctx.stroke();
+                }
+                // 네 잎 생식선 (보름달물해파리)
+                ctx.lineWidth = R * 0.035;
+                ctx.strokeStyle = tone(accent, 0.55 * a, 0.02);
+                // 가운데를 향해 열린 말굽 네 개가 클로버처럼 모인다
+                for (let k = 0; k < 4; k++) {
+                    const q = k * HALF_PI;
+                    ctx.beginPath();
+                    ctx.ellipse(Math.cos(q) * w * 0.17, -h * 0.64 + Math.sin(q) * h * 0.14,
+                        w * 0.11, h * 0.095, 0, q + PI + 0.6, q + PI - 0.6 + TWO_PI);
+                    ctx.stroke();
+                }
+                // 갓 위의 반사광
+                ctx.strokeStyle = tone(base, 0.34 * a, 0.3); ctx.lineWidth = R * 0.028;
+                ctx.beginPath();
+                ctx.ellipse(-w * 0.12, -h * 0.55, w * 0.66, h * 0.48, -0.15, PI * 1.12, PI * 1.48);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // ═══ p5 ═══
+        function setup() {
+            const canvas = createCanvas(1200, 1200);
+            pixelDensity(1);
+            canvas.parent('canvas-container');
+            ready = true;
+            initializeSystem();
+            document.querySelector('.loading').style.display = 'none';
+        }
+
+        function initializeSystem() {
+            if (!ready) return;
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+            clock = 0;
+            jellies = Array.from({ length: MAX_JELLY }, (_, i) => new Jelly(i));
+            snow = Array.from({ length: 520 }, () => ({ x: random(width), y: random(height), z: random(0.2, 1), t: random(TWO_PI) }));
+            rays = Array.from({ length: 6 }, () => ({ x: random(width), w: random(50, 170), o: random(TWO_PI) }));
+            // 첫 화면부터 촉수가 풀려 있도록 미리 흘려 둔다
+            for (let i = 0; i < 420; i++) step_(1);
+            paintWater(1);
+        }
+
+        function step_(dt) {
+            clock += dt;
+            for (const j of jellies) j.update(dt);
+            for (const s of snow) {
+                const [cx, cy] = currentAt(s.x, s.y);
+                s.x = (s.x + cx * 0.9 * s.z * dt + width) % width;
+                s.y = (s.y + (cy * 0.9 - 0.25) * s.z * dt + height) % height;
+            }
+        }
+
+        function paintWater(alpha) {
+            const ctx = drawingContext;
+            const water = hexToHsl(params.water);
+            const g = ctx.createLinearGradient(0, 0, 0, height);
+            g.addColorStop(0, tone(water, alpha, 0.04));
+            g.addColorStop(0.55, tone(water, alpha, -0.08));
+            g.addColorStop(1, tone(water, alpha, -0.145));
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, width, height);
+        }
+
+        function draw() {
+            if (params.speed > 0) step_(params.speed * Math.min(deltaTime / 16.67, 2));
+
+            const ctx = drawingContext;
+            paintWater(1 - params.trail);
+            ctx.globalCompositeOperation = 'lighter';
+            const k = 1 - params.trail * 0.55;   // 잔상이 길수록 한 프레임의 빛을 줄인다
+            ctx.globalAlpha = k;
+
+            const A = hexToHsl(params.colorA), B = hexToHsl(params.colorB), accent = hexToHsl(params.accent);
+
+            // 수면에서 내려오는 빛
+            for (const r of rays) {
+                const x = r.x + Math.sin(clock * 0.004 + r.o) * 60;
+                const g = ctx.createLinearGradient(0, 0, 0, height * 0.75);
+                g.addColorStop(0, tone(A, 0.035));
+                g.addColorStop(1, tone(A, 0));
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.moveTo(x - r.w * 0.25, 0); ctx.lineTo(x + r.w * 0.25, 0);
+                ctx.lineTo(x + r.w + 160, height * 0.75); ctx.lineTo(x - r.w + 160, height * 0.75);
+                ctx.fill();
+            }
+
+            // 바다눈
+            for (const s of snow) {
+                ctx.fillStyle = tone(A, 0.1 + 0.3 * s.z * (0.6 + 0.4 * Math.sin(clock * 0.03 + s.t)), 0.18);
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, 0.5 + s.z * 1.6, 0, TWO_PI);
+                ctx.fill();
+            }
+
+            // 먼 것부터 그린다
+            const visible = jellies.slice(0, params.count).sort((p, q) => p.z - q.z);
+            for (const j of visible) j.show(ctx, mixHsl(A, B, j.mix), accent);
+
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        // ═══ UI ═══
+        function label(name, v) {
+            if (name === 'count') return String(v);
+            if (name === 'hue') return v + '°';
+            return Number(v).toFixed(2);
+        }
+        function updateParam(name, value) {
+            params[name] = Number(value);
+            document.getElementById(name + '-value').textContent = label(name, params[name]);
+        }
+        function updateColor(name, value) {
+            params[name] = value;
+            document.getElementById(name + '-value').textContent = value;
+        }
+        function syncUI() {
+            for (const n of SLIDERS) {
+                document.getElementById(n).value = params[n];
+                document.getElementById(n + '-value').textContent = label(n, params[n]);
+            }
+            for (const n of PICKERS) {
+                document.getElementById(n).value = params[n];
+                document.getElementById(n + '-value').textContent = params[n];
+            }
+        }
+        function downloadPNG() { saveCanvas('jellyfish-' + params.seed, 'png'); }
+
+        // ═══ 시드 ═══
+        function updateSeedDisplay() { document.getElementById('seed-input').value = params.seed; }
+        function updateSeed() {
+            const v = parseInt(document.getElementById('seed-input').value);
+            if (v && v > 0) { params.seed = v; initializeSystem(); }
+            else updateSeedDisplay();
+        }
+        function previousSeed() { params.seed = Math.max(1, params.seed - 1); updateSeedDisplay(); initializeSystem(); }
+        function nextSeed() { params.seed++; updateSeedDisplay(); initializeSystem(); }
+        function randomSeedAndUpdate() { params.seed = Math.floor(Math.random() * 999999) + 1; updateSeedDisplay(); initializeSystem(); }
+        function resetParameters() { params = { ...defaultParams }; syncUI(); updateSeedDisplay(); initializeSystem(); }
+
+        window.addEventListener('load', () => { syncUI(); updateSeedDisplay(); });
+    </script>
+</body>
+</html>
