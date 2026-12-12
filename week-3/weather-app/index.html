@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 날씨 (데모)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+</head>
+<body class="min-h-screen bg-slate-900 text-white">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // 🪝 React Hooks
+    // ========================================
+    const { useState, useEffect } = React;
+
+    // ========================================
+    // 🗂️ 데모 데이터 (실제 날씨가 아닌 겨울 예시값)
+    // ========================================
+    // week: 오늘부터 7일의 [날씨, 최고, 최저, 강수확률]
+    const CITIES = [
+      { id: 'seoul', name: '서울', wind: 3.4, humidity: 48, pm10: 42, uv: 2, sunrise: '07:37', sunset: '17:14',
+        week: [['partly', 3, -5, 10], ['cloudy', 4, -3, 20], ['snow', 1, -4, 70], ['sunny', -2, -9, 0], ['sunny', 1, -7, 0], ['partly', 4, -3, 10], ['rain', 6, 1, 60]] },
+      { id: 'incheon', name: '인천', wind: 4.6, humidity: 55, pm10: 38, uv: 2, sunrise: '07:39', sunset: '17:15',
+        week: [['cloudy', 3, -4, 20], ['cloudy', 4, -2, 30], ['snow', 1, -3, 70], ['partly', -2, -8, 10], ['sunny', 1, -6, 0], ['partly', 4, -2, 10], ['rain', 6, 1, 60]] },
+      { id: 'gangneung', name: '강릉', wind: 3.0, humidity: 34, pm10: 24, uv: 3, sunrise: '07:31', sunset: '17:06',
+        week: [['sunny', 8, 0, 0], ['partly', 9, 1, 10], ['cloudy', 6, 0, 30], ['sunny', 3, -4, 0], ['sunny', 6, -3, 0], ['sunny', 9, 0, 0], ['partly', 10, 3, 20]] },
+      { id: 'daejeon', name: '대전', wind: 2.2, humidity: 57, pm10: 61, uv: 2, sunrise: '07:33', sunset: '17:17',
+        week: [['sunny', 5, -5, 0], ['partly', 6, -3, 10], ['snow', 3, -3, 60], ['sunny', 0, -8, 0], ['sunny', 3, -7, 0], ['partly', 6, -3, 10], ['rain', 8, 1, 60]] },
+      { id: 'daegu', name: '대구', wind: 2.6, humidity: 42, pm10: 55, uv: 3, sunrise: '07:27', sunset: '17:13',
+        week: [['sunny', 7, -3, 0], ['sunny', 8, -2, 0], ['cloudy', 6, -1, 30], ['sunny', 3, -6, 0], ['sunny', 6, -5, 0], ['partly', 8, -2, 10], ['rain', 10, 3, 50]] },
+      { id: 'gwangju', name: '광주', wind: 2.9, humidity: 62, pm10: 87, uv: 2, sunrise: '07:33', sunset: '17:22',
+        week: [['cloudy', 7, -1, 20], ['partly', 8, 0, 10], ['rain', 6, 1, 60], ['snow', 2, -4, 70], ['partly', 5, -3, 20], ['sunny', 8, -1, 0], ['rain', 10, 3, 70]] },
+      { id: 'busan', name: '부산', wind: 3.8, humidity: 40, pm10: 29, uv: 3, sunrise: '07:24', sunset: '17:12',
+        week: [['sunny', 10, 2, 0], ['partly', 11, 3, 10], ['cloudy', 9, 3, 40], ['sunny', 6, -1, 0], ['sunny', 9, 0, 0], ['sunny', 11, 3, 0], ['rain', 12, 6, 60]] },
+      { id: 'jeju', name: '제주', wind: 6.1, humidity: 66, pm10: 33, uv: 2, sunrise: '07:29', sunset: '17:24',
+        week: [['rain', 10, 6, 60], ['cloudy', 11, 6, 30], ['rain', 9, 5, 80], ['snow', 5, 2, 60], ['cloudy', 8, 3, 30], ['partly', 11, 6, 10], ['rain', 13, 8, 70]] },
+    ];
+
+    const CONDITIONS = {
+      sunny: { label: '맑음', day: '☀️', night: '🌙', sky: 'from-sky-500 to-blue-800' },
+      partly: { label: '구름 조금', day: '⛅', night: '☁️', sky: 'from-sky-600 to-slate-800' },
+      cloudy: { label: '흐림', day: '☁️', night: '☁️', sky: 'from-slate-500 to-slate-800' },
+      rain: { label: '비', day: '🌧️', night: '🌧️', sky: 'from-slate-600 to-indigo-950' },
+      snow: { label: '눈', day: '🌨️', night: '🌨️', sky: 'from-slate-400 to-slate-700' },
+    };
+
+    // ========================================
+    // 🧮 계산
+    // ========================================
+    const minutesOf = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+
+    // 새벽 6시에 최저, 오후 3시에 최고가 되는 하루 기온 곡선
+    const tempAt = (city, dayIndex, hour) => {
+      const [, hi, lo] = city.week[dayIndex];
+      const rising = hour >= 6 && hour <= 15;
+      const t = rising ? (hour - 6) / 9 : ((hour - 15 + 24) % 24) / 15;
+      const curve = (1 - Math.cos(Math.PI * t)) / 2;
+      return rising ? lo + (hi - lo) * curve : hi - (hi - lo) * curve;
+    };
+
+    // 체감온도: 기온 10℃ 이하이고 바람이 4.8km/h 이상일 때의 풍속냉각 공식
+    const feelsLike = (temp, windMs) => {
+      const v = windMs * 3.6;
+      if (temp > 10 || v < 4.8) return temp;
+      return 13.12 + 0.6215 * temp - 11.37 * v ** 0.16 + 0.3965 * temp * v ** 0.16;
+    };
+
+    const isNight = (city, minutes) => minutes < minutesOf(city.sunrise) || minutes >= minutesOf(city.sunset);
+    const hourly = (city, now) => Array.from({ length: 24 }, (_, i) => {
+      const total = now.getHours() + i;
+      const day = Math.floor(total / 24);
+      const hour = total % 24;
+      const [code, , , rain] = city.week[day];
+      return { key: total, label: i === 0 ? '지금' : `${hour}시`, temp: tempAt(city, day, hour), code, rain, night: isNight(city, hour * 60) };
+    });
+
+    const dustGrade = (v) =>
+      v <= 30 ? { label: '좋음', color: 'text-sky-200' }
+      : v <= 80 ? { label: '보통', color: 'text-emerald-200' }
+      : v <= 150 ? { label: '나쁨', color: 'text-amber-200' }
+      : { label: '매우 나쁨', color: 'text-red-200' };
+
+    const outfit = (feels, code) => {
+      const base = feels <= 4 ? '패딩이나 두꺼운 코트, 목도리와 장갑을 챙기세요.'
+        : feels <= 8 ? '코트에 니트를 겹쳐 입으면 좋아요.'
+        : feels <= 11 ? '자켓이나 트렌치코트가 알맞아요.'
+        : '가벼운 겉옷이면 충분해요.';
+      const extra = code === 'rain' ? ' 우산을 잊지 마세요.' : code === 'snow' ? ' 미끄럽지 않은 신발을 신으세요.' : '';
+      return base + extra;
+    };
+
+    const dayName = (offset, now) => {
+      if (offset === 0) return '오늘';
+      if (offset === 1) return '내일';
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+      return `${'일월화수목금토'[d.getDay()]}요일`;
+    };
+
+    const load = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
+    const save = (key, value) => { try { localStorage.setItem(key, value); } catch { /* 저장 불가 환경은 무시 */ } };
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    const Button = ({ active, className = '', ...props }) => (
+      <button type="button" aria-pressed={active}
+        className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${active ? 'bg-white text-slate-900' : 'bg-white/15 text-white hover:bg-white/25'} ${className}`}
+        {...props} />
+    );
+
+    const Input = ({ label, className = '', ...props }) => (
+      <input aria-label={label}
+        className={`w-full rounded-xl border border-white/20 bg-white/15 px-4 py-2.5 placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white ${className}`}
+        {...props} />
+    );
+
+    const Card = ({ title, className = '', children }) => (
+      <section className={`rounded-3xl bg-white/10 p-5 backdrop-blur ${className}`}>
+        {title && <h2 className="mb-3 text-sm font-semibold text-white/70">{title}</h2>}
+        {children}
+      </section>
+    );
+
+    // ========================================
+    // 🧩 Weather Components
+    // ========================================
+    const Hourly = ({ items, format }) => (
+      <Card title="시간별 예보">
+        <ul className="flex gap-4 overflow-x-auto pb-2 [scrollbar-color:rgba(255,255,255,0.35)_transparent] [scrollbar-width:thin]" tabIndex="0" aria-label="24시간 예보">
+          {items.map((h) => (
+            <li key={h.key} className="flex w-14 shrink-0 flex-col items-center gap-1">
+              <span className="text-xs text-white/70">{h.label}</span>
+              <span className="text-2xl" role="img" aria-label={CONDITIONS[h.code].label}>{CONDITIONS[h.code][h.night ? 'night' : 'day']}</span>
+              <span className="font-semibold tabular-nums">{format(h.temp)}</span>
+              <span className="h-4 text-xs text-sky-200">{h.rain >= 30 ? `${h.rain}%` : ''}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    );
+
+    const Weekly = ({ week, now, format }) => {
+      const min = Math.min(...week.map((d) => d[2]));
+      const max = Math.max(...week.map((d) => d[1]));
+      const percent = (v) => ((v - min) / (max - min)) * 100;
+      return (
+        <Card title="주간 예보">
+          <ul className="divide-y divide-white/10">
+            {week.map(([code, hi, lo, rain], i) => (
+              <li key={i} className="flex items-center gap-3 py-2.5">
+                <span className="w-14 shrink-0 text-sm font-medium">{dayName(i, now)}</span>
+                <span className="w-8 shrink-0 text-center text-xl" role="img" aria-label={CONDITIONS[code].label}>{CONDITIONS[code].day}</span>
+                <span className="w-9 shrink-0 text-xs text-sky-200">{rain >= 30 ? `${rain}%` : ''}</span>
+                <span className="w-10 shrink-0 text-right tabular-nums text-white/60">{format(lo)}</span>
+                <span className="relative h-1.5 flex-1 rounded-full bg-white/15" aria-hidden="true">
+                  <span className="absolute h-full rounded-full bg-gradient-to-r from-sky-300 to-amber-300"
+                    style={{ left: `${percent(lo)}%`, width: `${percent(hi) - percent(lo)}%` }} />
+                </span>
+                <span className="w-10 shrink-0 tabular-nums">{format(hi)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      );
+    };
+
+    const Detail = ({ label, value, note, noteClass = 'text-white/60' }) => (
+      <Card>
+        <dl>
+          <dt className="text-xs text-white/60">{label}</dt>
+          <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
+          <dd className={`mt-0.5 text-xs ${noteClass}`}>{note}</dd>
+        </dl>
+      </Card>
+    );
+
+    // ========================================
+    // 🚀 App
+    // ========================================
+    function App() {
+      const [cityId, setCityId] = useState(() => load('weather.city', 'seoul'));
+      const [unit, setUnit] = useState(() => load('weather.unit', 'C'));
+      const [query, setQuery] = useState('');
+      const [now, setNow] = useState(() => new Date());
+
+      useEffect(() => {
+        const timer = setInterval(() => setNow(new Date()), 60000);
+        return () => clearInterval(timer);
+      }, []);
+      useEffect(() => save('weather.city', cityId), [cityId]);
+      useEffect(() => save('weather.unit', unit), [unit]);
+
+      const city = CITIES.find((c) => c.id === cityId) || CITIES[0];
+      const matches = CITIES.filter((c) => c.name.includes(query.trim()));
+      const format = (celsius) => `${Math.round(unit === 'C' ? celsius : celsius * 9 / 5 + 32) + 0}°`;
+
+      const minutes = now.getHours() * 60 + now.getMinutes();
+      const temp = tempAt(city, 0, now.getHours());
+      const feels = feelsLike(temp, city.wind);
+      const [code, hi, lo, rain] = city.week[0];
+      const night = isNight(city, minutes);
+      const condition = CONDITIONS[code];
+      const dust = dustGrade(city.pm10);
+
+      const submit = (e) => {
+        e.preventDefault();
+        if (matches.length) { setCityId(matches[0].id); setQuery(''); }
+      };
+
+      return (
+        <div className={`min-h-screen bg-gradient-to-b ${night ? 'from-slate-800 to-slate-950' : condition.sky}`}>
+          <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
+            <header className="flex items-center justify-between gap-3">
+              <h1 className="text-lg font-bold">오늘의 날씨
+                <span className="ml-2 rounded-full bg-amber-300 px-2 py-0.5 align-middle text-xs font-bold text-slate-900">데모 데이터</span>
+              </h1>
+              <div className="flex gap-1" role="group" aria-label="온도 단위">
+                <Button active={unit === 'C'} onClick={() => setUnit('C')}>℃</Button>
+                <Button active={unit === 'F'} onClick={() => setUnit('F')}>℉</Button>
+              </div>
+            </header>
+
+            <form onSubmit={submit}>
+              <Input label="도시 검색" type="search" placeholder="도시 이름 검색 (예: 부산)" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </form>
+            <nav aria-label="도시 선택" className="flex flex-wrap gap-2">
+              {matches.map((c) => (
+                <Button key={c.id} active={c.id === city.id} onClick={() => { setCityId(c.id); setQuery(''); }}>{c.name}</Button>
+              ))}
+              {!matches.length && <p className="text-sm text-white/80">'{query}'에 해당하는 도시가 없어요. 데모에는 {CITIES.length}개 도시만 있어요.</p>}
+            </nav>
+
+            <section aria-live="polite" className="py-6 text-center">
+              <h2 className="text-2xl font-semibold" data-testid="city">{city.name}</h2>
+              <p className="mt-2 text-6xl" role="img" aria-label={condition.label}>{condition[night ? 'night' : 'day']}</p>
+              <p className="mt-2 text-8xl font-thin tabular-nums" data-testid="temp">{format(temp)}</p>
+              <p className="mt-2 text-lg">{condition.label} · 체감 {format(feels)}</p>
+              <p className="text-white/80">최고 {format(hi)} / 최저 {format(lo)}</p>
+            </section>
+
+            <Card title="옷차림 추천">
+              <p>{outfit(feels, code)}</p>
+            </Card>
+
+            <Hourly items={hourly(city, now)} format={format} />
+            <Weekly week={city.week} now={now} format={format} />
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Detail label="강수확률" value={`${rain}%`} note="오늘" />
+              <Detail label="습도" value={`${city.humidity}%`} note={city.humidity < 40 ? '건조해요' : '적당해요'} />
+              <Detail label="바람" value={`${city.wind}m/s`} note={city.wind >= 4 ? '조금 강해요' : '약해요'} />
+              <Detail label="미세먼지" value={`${city.pm10}㎍/㎥`} note={dust.label} noteClass={dust.color} />
+              <Detail label="자외선" value={city.uv} note={city.uv <= 2 ? '낮음' : '보통'} />
+              <Detail label={night ? '일출' : '일몰'} value={night ? city.sunrise : city.sunset}
+                note={night ? `일몰 ${city.sunset}` : `일출 ${city.sunrise}`} />
+            </div>
+
+            <footer className="pt-2 text-center text-xs text-white/60">
+              모든 수치는 화면을 보여주기 위한 겨울철 예시값이며 실제 예보가 아니에요.
+            </footer>
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
