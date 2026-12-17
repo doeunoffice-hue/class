@@ -1,0 +1,111 @@
+/* ───────────────────────────────────────────
+   〈환승역의 비밀〉 포스터 공용 스타일
+   색·글꼴·제목 로고·문구 스타일이 여기 한 곳에 있어서
+   포스터 4장이 같은 집안처럼 보입니다.
+   모든 크기는 cqw(포스터 너비의 1%) 단위라 화면이 작아도 비율이 그대로예요.
+   ─────────────────────────────────────────── */
+:root {
+  --night: #12060a;
+  --crimson: #7d1220;
+  --crimson-deep: #3d0710;
+  --gold: #e9cf8f;
+  --gold-hi: #fff3cf;
+  --gold-lo: #a9803c;
+  --ivory: #f7efe2;
+  --serif: "Nanum Myeongjo", "AppleMyungjo", "Batang", serif;
+  --sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--night); overflow: hidden; }
+body {
+  display: grid;
+  place-items: center;
+  font-family: var(--sans);
+  color: var(--ivory);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 포스터 한 장: 항상 2:3, 화면 안에 통째로 들어옵니다 (잘리지 않음) */
+.poster {
+  position: relative;
+  width: min(100vw, 66.667vh);
+  aspect-ratio: 2 / 3;
+  container-type: inline-size;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--night);
+}
+
+/* 금색 가는 테두리 */
+.frame {
+  position: absolute;
+  inset: 3cqw;
+  border: 0.25cqw solid rgba(233, 207, 143, 0.5);
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* ── 문구 ─────────────────────────── */
+.copy {
+  font: 800 4.6cqw/1.45 var(--serif);
+  color: var(--ivory);
+  text-align: center;
+  text-shadow: 0 0.4cqw 1.6cqw rgba(0, 0, 0, 0.75);
+  word-break: keep-all;
+}
+
+/* ── 제목 로고 ──────────────────────── */
+.lockup {
+  --s: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  font-weight: 800;
+  font-family: var(--serif);
+  filter: drop-shadow(0 0.7cqw 1.4cqw rgba(0, 0, 0, 0.65));
+}
+.lockup .t1 {
+  font-size: calc(9cqw * var(--s));
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+  color: var(--ivory);
+}
+.lockup .t2 {
+  font-size: calc(27cqw * var(--s));
+  letter-spacing: 0.04em;
+  margin-top: calc(-1cqw * var(--s));
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 46%, var(--gold-lo));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ep {
+  font: 700 2.5cqw/1 var(--sans);
+  letter-spacing: 0.5em;
+  margin-right: -0.5em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+.notice {
+  font: 400 1.75cqw/1.5 var(--sans);
+  color: rgba(247, 239, 226, 0.6);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.cast {
+  font: 500 2.1cqw/1.5 var(--sans);
+  color: rgba(247, 239, 226, 0.8);
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.cast b { color: var(--gold); font-weight: 700; margin-right: 0.8em; }
+
+/* 움직임을 줄이고 싶은 사용자 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

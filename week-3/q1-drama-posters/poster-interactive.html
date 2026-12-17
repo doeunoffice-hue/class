@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>〈환승역의 비밀〉 인터랙티브 포스터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="poster.css">
+<style>
+  /* 인터랙티브 포스터: 오른쪽 반쪽 목걸이를 끌어다 왼쪽 반쪽에 맞추면
+     어둡게 잠겨 있던 포스터가 열리고 제목의 "비밀"이 드러납니다. */
+  /* 그림은 제목 아래에서 시작해서, 얼굴이 제목과 겹치지 않게 합니다 */
+  .art { position: absolute; inset: 36cqw 0 0 0; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 24%); mask-image: linear-gradient(180deg, transparent 0, #000 24%); }
+  .art img {
+    width: 100%; height: 100%; object-fit: cover; object-position: 54% 40%;
+    transition: filter 1.6s ease;
+    filter: grayscale(1) brightness(0.32) blur(0.9cqw);
+    transform: scale(1.06);
+  }
+  .open .art img { filter: saturate(0.95) contrast(1.08) brightness(0.95); }
+  .tint { position: absolute; inset: 0; z-index: 2; mix-blend-mode: multiply; background: linear-gradient(160deg, rgba(125, 18, 32, 0.45), rgba(125, 18, 32, 0) 62%); }
+  .shade {
+    position: absolute; inset: 0; z-index: 3;
+    background:
+      linear-gradient(180deg, rgba(18, 6, 10, 0.85), transparent 36%),
+      linear-gradient(0deg, var(--night) 4%, rgba(61, 7, 16, 0.85) 26%, transparent 58%);
+  }
+
+  .top { position: absolute; top: 8cqw; left: 0; right: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 2cqw; }
+  .t2 { transition: filter 1.2s ease, opacity 1.2s ease; }
+  .locked .t2 { filter: blur(1.6cqw); opacity: 0.55; }
+  .secret-mark { position: absolute; left: 0; right: 0; top: 48%; text-align: center; font: 700 3cqw var(--sans); letter-spacing: 0.4em; color: var(--gold); transition: opacity 0.6s; pointer-events: none; }
+  .open .secret-mark { opacity: 0; }
+
+  .bottom { position: absolute; left: 0; right: 0; bottom: 7.5cqw; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 1.2cqw; padding: 0 8cqw; }
+
+  /* 목걸이 퍼즐 */
+  #puzzle { width: 66cqw; height: auto; display: block; overflow: visible; touch-action: none; }
+  #piece { cursor: grab; outline: none; }
+  #piece:active { cursor: grabbing; }
+  #piece:focus-visible .half { stroke: #fff; stroke-width: 2.4; }
+  .half { fill: url(#gold); stroke: var(--gold-hi); stroke-width: 1; }
+  .ghost { fill: rgba(233, 207, 143, 0.06); stroke: var(--gold); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; transition: opacity 0.5s; }
+  .open .ghost { opacity: 0; }
+  .glow { opacity: 0; transition: opacity 0.8s; }
+  .open .glow { opacity: 1; }
+
+  .hint { font: 500 2.3cqw/1.4 var(--sans); color: var(--gold); letter-spacing: 0.06em; text-align: center; min-height: 3.4cqw; }
+  .locked .hint { animation: blink 2.2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.45; } }
+
+  .again {
+    font: 700 2.2cqw var(--sans); color: var(--ivory); background: rgba(18, 6, 10, 0.6);
+    border: 0.2cqw solid rgba(233, 207, 143, 0.6); border-radius: 99cqw; padding: 1cqw 3.2cqw; cursor: pointer;
+  }
+  .again:hover, .again:focus-visible { background: var(--crimson); }
+  .locked .again { display: none; }
+
+  .flash { position: absolute; inset: 0; z-index: 25; background: radial-gradient(60% 40% at 50% 78%, rgba(255, 243, 207, 0.95), rgba(233, 207, 143, 0) 70%); opacity: 0; pointer-events: none; }
+  .flash.go { animation: flash 1.3s ease-out; }
+  @keyframes flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+<main class="poster locked" id="poster" aria-label="〈환승역의 비밀〉 인터랙티브 포스터">
+  <div class="art"><img src="scene3.jpg" alt="물벼락을 맞고 목걸이를 움켜쥔 차도진과 놀란 한소라"></div>
+  <div class="tint"></div>
+  <div class="shade"></div>
+
+  <header class="top">
+    <h1 class="lockup"><span class="t1">환승역의</span><span class="t2">비밀</span></h1>
+    <p class="ep">제1화 · 흐린 날, 지하철에서</p>
+  </header>
+  <p class="secret-mark" aria-hidden="true">LOCKED</p>
+
+  <div class="bottom">
+    <p class="copy">반쪽을 맞추면,<br>20년 전 비밀이 열린다.</p>
+
+    <svg id="puzzle" viewBox="0 0 300 130" role="group" aria-label="반쪽짜리 목걸이 퍼즐">
+      <defs>
+        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fff3cf"/><stop offset=".5" stop-color="#e9cf8f"/><stop offset="1" stop-color="#a9803c"/>
+        </linearGradient>
+        <radialGradient id="halo"><stop offset="0" stop-color="#fff3cf" stop-opacity=".8"/><stop offset="1" stop-color="#e9cf8f" stop-opacity="0"/></radialGradient>
+        <clipPath id="clipL"><polygon points="-20,-20 50,-20 50,24 44,38 54,48 45,60 53,72 50,85 50,110 -20,110"/></clipPath>
+        <clipPath id="clipR"><polygon points="120,-20 50,-20 50,24 44,38 54,48 45,60 53,72 50,85 50,110 120,110"/></clipPath>
+        <path id="heart" d="M50 85 C10 55 2 30 18 15 C32 2 46 10 50 24 C54 10 68 2 82 15 C98 30 90 55 50 85 Z"/>
+      </defs>
+
+      <g transform="translate(100 24)">
+        <ellipse class="glow" cx="50" cy="45" rx="90" ry="60" fill="url(#halo)"/>
+        <!-- 가운데 사슬 -->
+        <path d="M18 15 C 6 -4, 40 -14, 50 -14 S 94 -4, 82 15" fill="none" stroke="#e9cf8f" stroke-width="1.2" stroke-dasharray="2 2" opacity=".7"/>
+        <!-- 맞출 자리(점선) -->
+        <g clip-path="url(#clipR)"><use href="#heart" class="ghost"/></g>
+        <!-- 왼쪽 반쪽: 고정 -->
+        <g clip-path="url(#clipL)"><use href="#heart" class="half"/></g>
+      </g>
+
+      <!-- 오른쪽 반쪽: 끌어서 움직이는 조각 -->
+      <g id="piece" tabindex="0" role="slider" aria-label="목걸이 오른쪽 반쪽. 방향키로 움직여 왼쪽 반쪽에 맞추세요" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="아직 맞지 않았어요">
+        <g transform="translate(100 24)"><g clip-path="url(#clipR)"><use href="#heart" class="half"/></g></g>
+        <!-- 손이 닿기 쉽도록 넓은 투명 영역 -->
+        <rect x="150" y="14" width="70" height="100" fill="transparent"/>
+      </g>
+    </svg>
+
+    <p class="hint" id="hint" role="status">오른쪽 반쪽을 끌어다 맞춰 보세요</p>
+    <button class="again" id="again" type="button">다시 잠그기</button>
+    <p class="notice">이 작품은 일기를 바탕으로 지어낸 허구입니다 · 장면 이미지는 AI로 생성했어요</p>
+  </div>
+
+  <div class="flash" id="flash"></div>
+  <div class="frame"></div>
+</main>
+
+<script>
+  const poster = document.getElementById("poster");
+  const svg = document.getElementById("puzzle");
+  const piece = document.getElementById("piece");
+  const hint = document.getElementById("hint");
+  const flash = document.getElementById("flash");
+  const START = { x: 78, y: 26 };          // 처음 놓인 자리(맞출 자리에서 떨어진 정도)
+  const SNAP = 10;                         // 이만큼 가까워지면 딱 붙습니다
+  let pos = { ...START };
+  let dragging = null;                     // { id, lastX, lastY }
+
+  function render() {
+    const dist = Math.hypot(pos.x, pos.y);
+    const tilt = 16 * Math.min(1, dist / 80);       // 멀수록 기울어져 있다가, 가까워지면 똑바로
+    // 조각의 중심(175, 66)을 기준으로 기울이고 옮깁니다
+    piece.setAttribute("transform", `translate(${pos.x} ${pos.y}) rotate(${tilt} 175 66)`);
+    const near = Math.max(0, Math.round(100 - (dist / Math.hypot(START.x, START.y)) * 100));
+    piece.setAttribute("aria-valuenow", near);
+    piece.setAttribute("aria-valuetext", near >= 100 ? "맞춰졌어요" : `${near}% 가까워졌어요`);
+  }
+
+  function unlock() {
+    pos = { x: 0, y: 0 };
+    poster.classList.replace("locked", "open");
+    piece.style.pointerEvents = "none";
+    piece.removeAttribute("tabindex");
+    hint.textContent = "철컥. 20년 전의 진실이 열렸습니다.";
+    flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
+    render();
+  }
+
+  function relock() {
+    pos = { ...START };
+    poster.classList.replace("open", "locked");
+    piece.style.pointerEvents = "";
+    piece.setAttribute("tabindex", "0");
+    hint.textContent = "오른쪽 반쪽을 끌어다 맞춰 보세요";
+    render();
+  }
+
+  function move(dx, dy) {
+    pos.x += dx; pos.y += dy;
+    pos.x = Math.max(-80, Math.min(120, pos.x));
+    pos.y = Math.max(-40, Math.min(80, pos.y));
+    if (Math.hypot(pos.x, pos.y) < SNAP) unlock(); else render();
+  }
+
+  /* 마우스·손가락 끌기 (화면 픽셀 → SVG 좌표로 환산) */
+  piece.addEventListener("pointerdown", (e) => {
+    dragging = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    piece.setPointerCapture(e.pointerId);
+    piece.focus({ preventScroll: true });
+  });
+  piece.addEventListener("pointermove", (e) => {
+    if (!dragging || dragging.id !== e.pointerId) return;
+    const k = 300 / svg.getBoundingClientRect().width;
+    move((e.clientX - dragging.x) * k, (e.clientY - dragging.y) * k);
+    dragging.x = e.clientX; dragging.y = e.clientY;
+  });
+  const stop = (e) => { if (dragging && dragging.id === e.pointerId) dragging = null; };
+  piece.addEventListener("pointerup", stop);
+  piece.addEventListener("pointercancel", stop);
+
+  /* 키보드: 방향키로 움직이기 */
+  piece.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 16 : 6;
+    const map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (!map[e.key]) return;
+    e.preventDefault();
+    move(...map[e.key]);
+  });
+
+  document.getElementById("again").addEventListener("click", relock);
+  render();
+</script>
+</body>
+</html>

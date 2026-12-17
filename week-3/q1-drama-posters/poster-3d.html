@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>〈환승역의 비밀〉 3D 포스터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="poster.css">
+<style>
+  /* 3D 포스터: 두께가 있는 판이 공중에 떠 있고,
+     제목과 문구는 그림보다 앞으로 튀어나와 있어요. 끌면 돌아갑니다. */
+  body { background: var(--night); }
+  .poster {
+    background:
+      radial-gradient(80% 50% at 50% 38%, rgba(125, 18, 32, 0.55), transparent 70%),
+      linear-gradient(180deg, var(--night), var(--crimson-deep) 120%);
+    touch-action: pan-y;           /* 세로 스크롤은 페이지에게, 가로 끌기는 포스터가 */
+    cursor: grab;
+  }
+  .poster.drag { cursor: grabbing; }
+
+  .stage { position: absolute; inset: 0; perspective: 150cqw; display: grid; place-items: center; }
+  .slab {
+    --w: 74cqw; --h: 111cqw;
+    position: relative; width: var(--w); height: var(--h); margin-top: -4cqw;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    will-change: transform;
+  }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform-style: preserve-3d; }
+  .front { transform: translateZ(2.5cqw); background: var(--night); }
+  .back { transform: rotateY(180deg) translateZ(2.5cqw); background: linear-gradient(160deg, var(--crimson), var(--crimson-deep)); }
+
+  /* 판의 두께(옆면) */
+  .edge { position: absolute; background: linear-gradient(90deg, var(--gold-lo), var(--gold), var(--gold-lo)); left: 50%; top: 50%; backface-visibility: hidden; }
+  .edge.l, .edge.r { width: 5cqw; height: var(--h); margin: calc(var(--h) / -2) 0 0 -2.5cqw; }
+  .edge.l { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+  .edge.r { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); }
+  .edge.t, .edge.b { width: var(--w); height: 5cqw; margin: -2.5cqw 0 0 calc(var(--w) / -2); background: linear-gradient(180deg, var(--gold-lo), var(--gold), var(--gold-lo)); }
+  .edge.t { transform: rotateX(90deg) translateZ(calc(var(--h) / 2)); }
+  .edge.b { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); }
+
+  /* 앞면 */
+  .art { position: absolute; inset: 0 0 auto 0; height: 50cqw; overflow: hidden; }
+  .art img { width: 100%; height: 100%; object-fit: cover; object-position: 58% 30%; filter: saturate(0.95) contrast(1.08) brightness(0.95); }
+  .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, var(--night) 0, rgba(61, 7, 16, 0.7) 20%, transparent 50%), linear-gradient(180deg, rgba(18, 6, 10, 0.55), transparent 22%); }
+  .glare { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; opacity: 0.5;
+    background: linear-gradient(115deg, transparent calc(var(--gx, 50%) - 18%), rgba(255, 243, 207, 0.55) var(--gx, 50%), transparent calc(var(--gx, 50%) + 18%)); }
+  .info { position: absolute; left: 0; right: 0; bottom: 5cqw; display: flex; flex-direction: column; align-items: center; gap: 1.8cqw; transform-style: preserve-3d; }
+  .info .copy { font-size: 3.7cqw; transform: translateZ(5cqw); }
+  .info .lockup { --s: 0.86; transform: translateZ(9cqw); }
+  .info .ep { font-size: 2cqw; transform: translateZ(4cqw); }
+  .info .notice { font-size: 1.45cqw; transform: translateZ(2cqw); }
+  .inner-frame { position: absolute; inset: 1.8cqw; border: 0.22cqw solid rgba(233, 207, 143, 0.45); pointer-events: none; transform: translateZ(0.3cqw); }
+
+  /* 뒷면 */
+  .back .box { position: absolute; inset: 6cqw 6cqw; display: flex; flex-direction: column; justify-content: center; gap: 2.4cqw; text-align: center; border: 0.22cqw solid rgba(233, 207, 143, 0.5); padding: 4cqw; }
+  .back h2 { font: 800 5.6cqw/1.25 var(--serif); color: var(--gold); word-break: keep-all; }
+  .back p { font: 500 2.5cqw/1.7 var(--sans); color: rgba(247, 239, 226, 0.88); word-break: keep-all; }
+  .back .cast { font-size: 2.2cqw; }
+
+  .shadow { position: absolute; left: 50%; bottom: 8cqw; width: 54cqw; height: 6cqw; margin-left: -27cqw; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent); filter: blur(1cqw); transform: translateX(var(--sx, 0)) scaleX(var(--ss, 1)); }
+
+  .hint { position: absolute; left: 0; right: 0; bottom: 4.6cqw; text-align: center; font: 500 2.1cqw var(--sans); letter-spacing: 0.3em; color: var(--gold); z-index: 10; pointer-events: none; transition: opacity 0.6s; }
+  .poster.used .hint { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="poster" id="poster" aria-label="〈환승역의 비밀〉 3D 포스터. 끌어서 돌려 볼 수 있어요.">
+  <div class="stage">
+    <div class="shadow" aria-hidden="true"></div>
+    <div class="slab" id="slab">
+      <div class="face front">
+        <div class="art"><img src="scene4.jpg" alt="복도에서 봉투를 들고 선 윤 강사, 손을 뻗는 오세라, 놀란 한소라와 차도진, 목을 부여잡은 박 여사"><div class="glare"></div></div>
+        <div class="info">
+          <p class="copy">모두가 알고 있었다.<br>단 한 사람만 빼고.</p>
+          <h1 class="lockup"><span class="t1">환승역의</span><span class="t2">비밀</span></h1>
+          <p class="ep">제1화 · 흐린 날, 지하철에서</p>
+          <p class="notice">이 작품은 지어낸 허구입니다 · 장면 이미지는 AI로 생성했어요</p>
+        </div>
+        <div class="inner-frame"></div>
+      </div>
+      <div class="face back">
+        <div class="box">
+          <p class="ep">EP.01</p>
+          <h2>흐린 날,<br>지하철에서<br>운명을 갈아타다</h2>
+          <p>급정거한 열차 안에서 부딪힌 두 사람.<br>떨어진 반쪽짜리 목걸이가<br>20년 전의 비밀을 깨웁니다.</p>
+          <p class="cast"><b>한소라</b><b>차도진</b><b>오세라</b><br><b>윤 강사</b><b>박 여사</b></p>
+        </div>
+      </div>
+      <div class="edge l"></div><div class="edge r"></div><div class="edge t"></div><div class="edge b"></div>
+    </div>
+  </div>
+  <p class="hint" aria-hidden="true">끌어서 돌려 보세요</p>
+  <div class="frame"></div>
+</main>
+
+<script>
+  const poster = document.getElementById("poster");
+  const slab = document.getElementById("slab");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ry = 0, rx = 0;          // 현재 각도(도)
+  let vy = 0, vx = 0;          // 끌고 난 뒤의 관성
+  let drag = null;
+  let lastTouch = -9999;
+
+  poster.addEventListener("pointerdown", (e) => {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    poster.setPointerCapture(e.pointerId);
+    poster.classList.add("drag", "used");
+  });
+  poster.addEventListener("pointermove", (e) => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const k = 180 / poster.getBoundingClientRect().width;      // 포스터 폭 한 번 끌면 반 바퀴
+    vy = (e.clientX - drag.x) * k;
+    vx = -(e.clientY - drag.y) * k * 0.5;
+    ry += vy; rx = Math.max(-35, Math.min(35, rx + vx));
+    drag.x = e.clientX; drag.y = e.clientY;
+    lastTouch = performance.now();
+  });
+  const release = (e) => { if (drag && drag.id === e.pointerId) { drag = null; poster.classList.remove("drag"); lastTouch = performance.now(); } };
+  poster.addEventListener("pointerup", release);
+  poster.addEventListener("pointercancel", release);
+
+  /* 키보드: 방향키로도 돌릴 수 있게 */
+  poster.tabIndex = 0;
+  poster.addEventListener("keydown", (e) => {
+    const m = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, 8], ArrowDown: [0, -8] }[e.key];
+    if (!m) return;
+    e.preventDefault();
+    ry += m[0]; rx = Math.max(-35, Math.min(35, rx + m[1]));
+    lastTouch = performance.now(); poster.classList.add("used");
+  });
+
+  function frame(t) {
+    if (!drag) {
+      ry += vy; vy *= 0.94;                                        // 관성
+      if (!reduce && t - lastTouch > 1400) {                       // 가만히 두면 앞면으로 돌아와 살랑거림
+        const front = Math.round(ry / 360) * 360;
+        ry += (front + Math.sin(t / 1500) * 14 - ry) * 0.03;
+        rx += (Math.sin(t / 2100) * 5 - rx) * 0.03;
+      } else if (!reduce) {
+        rx += (0 - rx) * 0.02;
+      }
+    }
+    slab.style.setProperty("--ry", ry.toFixed(2) + "deg");
+    slab.style.setProperty("--rx", rx.toFixed(2) + "deg");
+    // 반짝임과 그림자도 각도를 따라갑니다
+    const a = ((ry % 360) + 540) % 360 - 180;                       // -180 ~ 180
+    slab.style.setProperty("--gx", (50 + Math.max(-90, Math.min(90, a)) * 1.1).toFixed(1) + "%");
+    const sx = Math.sin(a * Math.PI / 180) * 8;
+    poster.style.setProperty("--sx", sx + "cqw");
+    poster.style.setProperty("--ss", String(1 - Math.abs(Math.sin(a * Math.PI / 180)) * 0.4));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
