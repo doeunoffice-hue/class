@@ -366,10 +366,19 @@
       );
     }
 
+    // 질문이 넘어갈 때마다 차례로 바뀌는 색 (흰 글씨가 잘 보이는 진한 톤)
+    const QUIZ_COLORS = [
+      { fill: 'bg-blue-700', badge: 'bg-blue-100 text-blue-800', hover: 'hover:border-blue-700 hover:bg-blue-50' },
+      { fill: 'bg-teal-700', badge: 'bg-teal-100 text-teal-800', hover: 'hover:border-teal-700 hover:bg-teal-50' },
+      { fill: 'bg-violet-700', badge: 'bg-violet-100 text-violet-800', hover: 'hover:border-violet-700 hover:bg-violet-50' },
+      { fill: 'bg-amber-700', badge: 'bg-amber-100 text-amber-900', hover: 'hover:border-amber-700 hover:bg-amber-50' },
+    ];
+
     function QuizPage({ onFinish }) {
       const [answers, setAnswers] = useState([]);
       const step = answers.length;
       const current = QUESTIONS[step];
+      const color = QUIZ_COLORS[step % QUIZ_COLORS.length];
 
       const choose = (value, event) => {
         if (event.detail > 1) return; // 더블 클릭으로 다음 문항까지 넘어가는 것 방지
@@ -389,22 +398,24 @@
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200"
               role="progressbar" aria-label="진행률" aria-valuemin={0} aria-valuemax={QUESTIONS.length} aria-valuenow={step}>
-              <div className="h-full bg-blue-700 transition-all" style={{ width: `${(step / QUESTIONS.length) * 100}%` }} />
+              <div className={`h-full transition-all duration-500 ${color.fill}`} style={{ width: `${(step / QUESTIONS.length) * 100}%` }} />
             </div>
           </div>
-          <Card>
-            <p className="text-sm font-bold text-blue-700">Q{step + 1}</p>
-            <h2 className="mt-1 text-xl font-bold leading-snug text-navy-900" aria-live="polite">{current.q}</h2>
-            <div className="mt-5 space-y-3" key={step}>
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className={`p-5 text-white transition-colors duration-500 ${color.fill}`}>
+              <p className="text-sm font-bold opacity-90">Q{step + 1}</p>
+              <h2 className="mt-1 text-xl font-bold leading-snug" aria-live="polite">{current.q}</h2>
+            </div>
+            <div className="space-y-3 p-5" key={step}>
               {current.options.map((option, i) => (
-                <Button key={option.v} variant="secondary" className="flex w-full items-start gap-3 text-left font-medium leading-relaxed"
-                  onClick={(e) => choose(option.v, e)}>
-                  <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-navy-50 text-sm font-bold text-navy-800">{'AB'[i]}</span>
+                <button key={option.v} type="button" onClick={(e) => choose(option.v, e)}
+                  className={`flex w-full items-start gap-3 rounded-lg border border-slate-300 bg-white px-5 py-3 text-left font-medium leading-relaxed text-navy-800 transition ${color.hover} ${FOCUS}`}>
+                  <span aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-bold ${color.badge}`}>{'AB'[i]}</span>
                   <span>{option.text}</span>
-                </Button>
+                </button>
               ))}
             </div>
-          </Card>
+          </section>
           <div className="flex justify-between">
             <Button variant="ghost" disabled={step === 0} onClick={() => setAnswers(answers.slice(0, -1))}>← 이전 질문</Button>
             <Button variant="ghost" onClick={() => go('/')}>처음으로</Button>
