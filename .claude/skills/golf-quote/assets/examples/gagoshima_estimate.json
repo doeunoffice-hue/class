@@ -1,0 +1,109 @@
+{
+  "product": {
+    "source": "user"
+  },
+  "_설명": "가고시마 견적서를 보고 만든 테스트용. 고객 정보 없음. 틀린 부분은 원본 그대로.",
+  "title": "0324 가고시마 시내 워싱턴 호텔 플라자 2색 골프 3박4일",
+  "depart_date": "2027-03-24",
+  "return_date": "2027-03-27",
+  "stated": {
+    "nights": 2,
+    "days": 4
+  },
+  "pax": 3,
+  "rooms": [
+    {
+      "label": "3인1실",
+      "pax": 3,
+      "price": 1849000
+    }
+  ],
+  "room_in_includes": "2인1실",
+  "includes_meals": {
+    "breakfast": 1,
+    "lunch": null,
+    "dinner": 1
+  },
+  "hotels": [
+    "가고시마 워싱턴프라자 (Kagoshima Washington Plaza Hotel)"
+  ],
+  "notes": [
+    "* 1박 조식 포함 상품입니다. (조식 시간 : AM 06:30 ~ AM10:00)",
+    "* 4인 이하의 경우 , 조인라운드로 진행됩니다.",
+    "* 석식 예약 희망시 : 렉스턴 호텔 1층 레스토랑 샤브샤브 코스 5만원/1인 사전 예약 가능합니다. (사전 지불 조건)",
+    "* 호텔 및 골프장은 상황에 따라 변동 될 수 있으며 동급으로 배정됩니다."
+  ],
+  "days": [
+    {
+      "day": 1,
+      "date": "2027-03-24",
+      "weekday": "수",
+      "meals": {
+        "breakfast": null,
+        "lunch": null,
+        "dinner": null
+      },
+      "golf": []
+    },
+    {
+      "day": 2,
+      "date": "2027-03-25",
+      "weekday": "목",
+      "meals": {
+        "breakfast": "호텔식",
+        "lunch": "불포함",
+        "dinner": "불포함"
+      },
+      "golf": [
+        {
+          "course": "가고시마 가모 컨트리 클럽",
+          "holes": 18,
+          "tee": null
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "date": "2027-03-26",
+      "weekday": "금",
+      "meals": {
+        "breakfast": "호텔식",
+        "lunch": "불포함",
+        "dinner": "불포함"
+      },
+      "golf": [
+        {
+          "course": "카모CC or 타카마키CC",
+          "holes": 18,
+          "tee": null
+        },
+        {
+          "course": "카모CC or 타카마키CC",
+          "holes": 18,
+          "tee": null
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "date": "2027-03-27",
+      "weekday": "토",
+      "meals": {
+        "breakfast": "호텔식",
+        "lunch": null,
+        "dinner": null
+      },
+      "golf": [
+        {
+          "course": "카모CC or 타카마키CC",
+          "holes": 18,
+          "tee": null
+        }
+      ]
+    }
+  ],
+  "flights": [
+    {"no": "KE2179", "from": "인천", "dep_date": "2027-03-24", "dep_time": "14:40", "to": "가고시마", "arr_date": "2027-03-24", "arr_time": "16:20", "stated_minutes": null},
+    {"no": "KE2180", "from": "가고시마", "dep_date": "2027-03-27", "dep_time": "17:30", "to": "인천", "arr_date": "2027-03-27", "arr_time": "19:10", "stated_minutes": null}
+  ]
+}

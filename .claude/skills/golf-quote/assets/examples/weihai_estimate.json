@@ -1,0 +1,111 @@
+{
+  "product": {
+    "source": "user"
+  },
+  "_설명": "위해 견적서(항공변경)를 보고 만든 테스트용. 고객 정보 없음.",
+  "title": "[항공변경]270422 중국 위해 구룡성 호텔 & 스톤베이/웨이하이포인트 CC 3박4일",
+  "depart_date": "2027-04-22",
+  "return_date": "2027-04-25",
+  "stated": {
+    "nights": 3,
+    "days": 4
+  },
+  "pax": 7,
+  "rooms": [
+    {
+      "label": "2인1실",
+      "pax": 6,
+      "price": 1210000
+    },
+    {
+      "label": "1인1실(싱글)",
+      "pax": 1,
+      "price": 1330000
+    }
+  ],
+  "room_in_includes": "2인1실",
+  "single_per_night": 40000,
+  "includes_meals": {
+    "breakfast": null,
+    "lunch": null,
+    "dinner": null
+  },
+  "hotels": [
+    "중국 위해 구룡성 호텔 (Jiulongsheng Hotel)"
+  ],
+  "notes": [
+    "* 개별/그룹항공권으로 출발 7-3일전 발권 됩니다.",
+    "* 그룹항공권 소진시 운임료 올라갈 수 있습니다.",
+    "* 이용하실 골프장은",
+    "* 싱글룸 사용시 4만원/박/인 추가요금 발생",
+    "* 2-3인 출발시 조인라운드 진행 됩니다."
+  ],
+  "days": [
+    {
+      "day": 1,
+      "date": "2027-04-22",
+      "weekday": "목",
+      "meals": {
+        "breakfast": null,
+        "lunch": "불포함",
+        "dinner": "현지식"
+      },
+      "golf": [
+        {
+          "course": "위해 스톤베이CC",
+          "holes": 18,
+          "tee": null
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "date": "2027-04-23",
+      "weekday": "금",
+      "meals": {
+        "breakfast": "호텔식",
+        "lunch": "불포함",
+        "dinner": "현지식"
+      },
+      "golf": [
+        {
+          "course": "위해 웨이하이 포인트CC",
+          "holes": 18,
+          "tee": null
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "date": "2027-04-24",
+      "weekday": "토",
+      "meals": {
+        "breakfast": "호텔식",
+        "lunch": "불포함",
+        "dinner": "현지식"
+      },
+      "golf": [
+        {
+          "course": "위해 웨이하이 포인트CC",
+          "holes": 18,
+          "tee": null
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "date": "2027-04-25",
+      "weekday": "일",
+      "meals": {
+        "breakfast": "호텔식",
+        "lunch": "불포함",
+        "dinner": null
+      },
+      "golf": []
+    }
+  ],
+  "flights": [
+    {"no": "7C", "from": "인천", "dep_date": "2027-04-22", "dep_time": "10:00", "to": "위해", "arr_date": "2027-04-22", "arr_time": "10:00", "stated_minutes": null},
+    {"no": "7C", "from": "위해", "dep_date": "2027-04-25", "dep_time": "11:30", "to": "인천", "arr_date": "2027-04-25", "arr_time": "14:00", "stated_minutes": null}
+  ]
+}
