@@ -11,12 +11,16 @@
   <style>
     /* 음식 사진 배경: 위에서는 사진이 선명하고, 아래로 갈수록 따뜻한 색으로 번진다 */
     body::before {
-      content: ''; position: fixed; inset: 0; z-index: -1; background-color: #5a3320;
+      content: ''; position: fixed; top: 0; right: 0; left: 0; height: 100vh; height: 100lvh; z-index: -1; background-color: #5a3320;
       background-image:
         linear-gradient(180deg, rgba(30, 14, 6, .35) 0%, rgba(30, 14, 6, .10) 22%, rgba(120, 58, 28, .55) 55%, rgba(253, 237, 220, .92) 100%),
         url('food-bg.jpg');
       background-size: cover; background-position: center;
     }
+    html { background-color: #f6e6d6; } /* 아이폰 주소창 뒤에 흰 띠가 보이지 않게 */
+    /* 아이폰 Safari: 날짜 칸이 카드 밖으로 넘치지 않게 */
+    input[type='date'] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; height: 2.625rem; }
+    input[type='date']::-webkit-date-and-time-value { text-align: left; }
     .photo-text { text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 16px rgba(0, 0, 0, .55); }
   </style>
 </head>
@@ -32,7 +36,7 @@
     // ========================================
     // ⚛️ React Hooks
     // ========================================
-    const { useState, useRef } = React;
+    const { useState, useEffect, useRef } = React;
 
     // ========================================
     // 🧮 정산 계산 (화면과 무관한 순수 함수)
@@ -40,9 +44,13 @@
     // @calc-start
     const won = (n) => n.toLocaleString('ko-KR') + '원';
 
-    function settle(people, items, unit) {
-      const exact = {}, paid = {};
-      people.forEach((p) => { exact[p] = 0; paid[p] = 0; });
+    // 정산 규칙: 1인 금액은 100원 단위로 올려서 내고, 올려서 남는 돈은 결제한 사람이 갖는다
+    const UNIT = 100;
+    const perPerson = (amount, count) => Math.ceil(amount / (count * UNIT)) * UNIT;
+
+    function settle(people, items) {
+      const share = {}, paid = {}, balance = {}, surplus = {}; // balance: 받을 돈(+) / 보낼 돈(-)
+      people.forEach((p) => { share[p] = 0; paid[p] = 0; balance[p] = 0; surplus[p] = 0; });
       const problems = [];
       let total = 0;
 
@@ -54,22 +62,24 @@
           return;
         }
         total += item.amount;
-        item.members.forEach((m) => { exact[m] += item.amount / item.members.length; });
-        if (item.payer) paid[item.payer] += item.amount;
-        else problems.push(`'${label}'을(를) 결제한 사람을 선택하세요.`);
+        const each = perPerson(item.amount, item.members.length);
+        const payer = item.payer;
+        if (!payer) {
+          problems.push(`'${label}'을(를) 결제한 사람을 선택하세요.`);
+          item.members.forEach((m) => { share[m] += each; });
+          return;
+        }
+        paid[payer] += item.amount;
+        const others = item.members.filter((m) => m !== payer);
+        others.forEach((m) => { share[m] += each; balance[m] -= each; balance[payer] += each; });
+        share[payer] += item.amount - each * others.length; // 결제한 사람의 실제 부담
+        if (others.length) surplus[payer] += each * item.members.length - item.amount;
       });
-
-      // 1인 부담액은 단위 아래를 버리고, 남는 금액은 가장 많이 결제한 사람이 부담한다
-      const share = {};
-      people.forEach((p) => { share[p] = Math.floor(exact[p] / unit + 1e-9) * unit; });
-      const rest = total - people.reduce((sum, p) => sum + share[p], 0);
-      const bearer = people.reduce((best, p) => (paid[p] > (best ? paid[best] : 0) ? p : best), null);
-      if (bearer) share[bearer] += rest;
 
       const transfers = [];
       if (!problems.length) {
-        const give = people.map((p) => ({ name: p, left: share[p] - paid[p] })).filter((x) => x.left > 0);
-        const take = people.map((p) => ({ name: p, left: paid[p] - share[p] })).filter((x) => x.left > 0);
+        const give = people.filter((p) => balance[p] < 0).map((p) => ({ name: p, left: -balance[p] }));
+        const take = people.filter((p) => balance[p] > 0).map((p) => ({ name: p, left: balance[p] }));
         let i = 0, j = 0;
         while (i < give.length && j < take.length) {
           const amount = Math.min(give[i].left, take[j].left);
@@ -80,7 +90,8 @@
           if (!take[j].left) j += 1;
         }
       }
-      return { total, share, paid, rest, bearer, transfers, problems };
+      const extras = people.filter((p) => surplus[p] > 0).map((p) => `${p} ${won(surplus[p])}`).join(', ');
+      return { total, share, paid, surplus, extras, transfers, problems };
     }
 
     // 네이버 도메인의 https 주소만 링크로 인정한다
@@ -127,6 +138,7 @@
       const receivers = [...new Set(result.transfers.map((t) => t.to))];
       receivers.filter((r) => (accounts[r] || '').trim())
         .forEach((r) => lines.push(`${r} 계좌: ${accounts[r].trim()}`));
+      if (result.extras) lines.push('', `※ 100원 단위로 올림, 남는 돈은 결제한 사람 몫 (${result.extras})`);
       // 지도 링크는 정산 내용과 섞이지 않게 맨 아래에 모은다
       const shops = [...new Set(items.filter((i) => i.amount).map((i) => findPlace(places, i.name)).filter(Boolean))];
       if (shops.length) lines.push('');
@@ -255,7 +267,7 @@
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <Input label="가게 이름" value={item.name} placeholder="간판에 적힌 상호" onChange={(e) => onChange({ name: e.target.value })} />
-            <Input label="금액 (원)" inputMode="numeric" placeholder="0"
+            <Input label="금액 (원)" type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done" placeholder="0"
               value={item.amount ? item.amount.toLocaleString('ko-KR') : ''}
               onChange={(e) => onChange({ amount: Number(e.target.value.replace(/\D/g, '').slice(0, 10)) })} />
           </div>
@@ -291,8 +303,7 @@
     // ========================================
     // 🧩 결과 영역
     // ========================================
-    function Result({ title, date, people, items, result, places }) {
-      const [accounts, setAccounts] = useState({}); // 저장하지 않음: 새로고침하면 사라진다
+    function Result({ title, date, people, items, result, places, accounts, onAccount }) {
       const [copied, setCopied] = useState('');
       const ready = result.total > 0 && !result.problems.length;
       const receivers = [...new Set(result.transfers.map((t) => t.to))];
@@ -330,10 +341,8 @@
             </table>
           )}
 
-          {result.rest > 0 && (
-            <p className="mt-2 text-xs text-stone-500">
-              나누고 남는 {won(result.rest)}은 {result.bearer ? `${result.bearer}님이` : '가장 많이 결제한 사람이'} 부담해요.
-            </p>
+          {result.extras && (
+            <p className="mt-2 text-xs text-stone-500">100원 단위로 올려서 남는 돈은 결제한 사람이 가져요: {result.extras}</p>
           )}
 
           {result.problems.length > 0 ? (
@@ -355,8 +364,8 @@
               </ul>
 
               {receivers.map((r) => (
-                <Input key={r} className="mt-3" label={`${r}님 받을 계좌 (선택, 저장하지 않아요)`} placeholder="은행 계좌번호"
-                  autoComplete="off" value={accounts[r] || ''} onChange={(e) => setAccounts({ ...accounts, [r]: e.target.value })} />
+                <Input key={r} className="mt-3" label={`${r}님 받을 계좌 (선택, 이 브라우저에만 저장)`} placeholder="은행 계좌번호"
+                  autoComplete="off" value={accounts[r] || ''} onChange={(e) => onAccount(r, e.target.value)} />
               ))}
 
               <label className="mt-3 block">
@@ -511,18 +520,48 @@
       { id: 2, name: '팀홀튼 서울시청점', amount: 23000, payer: '김실', members: [...DEFAULT_ATTENDEES] },
     ];
 
+    const DEFAULT_TITLE = '타마린드 & 팀홀튼 모임';
+    const STATE_KEY = 'dutchpay.state';
+    const makeDefaultState = () => ({ title: DEFAULT_TITLE, date: DEFAULT_DATE, people: [...DEFAULT_PEOPLE], items: makeDefaultItems(), accounts: {} });
+
+    // 새로고침해도 입력한 내용이 남도록 브라우저에 저장해 둔 값을 읽는다
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STATE_KEY));
+        const valid = saved && Array.isArray(saved.people) && saved.people.every((p) => typeof p === 'string')
+          && Array.isArray(saved.items) && saved.items.every((i) => i && typeof i.name === 'string' && Number.isInteger(i.amount) && Array.isArray(i.members));
+        if (valid) return { ...makeDefaultState(), ...saved };
+      } catch (err) {
+        // 저장이 막혔거나 값이 깨졌으면 기본값으로 시작
+      }
+      return makeDefaultState();
+    }
+
     function App() {
-      const [title, setTitle] = useState('타마린드 & 팀홀튼 모임');
-      const [date, setDate] = useState(DEFAULT_DATE);
-      const [people, setPeople] = useState(DEFAULT_PEOPLE);
-      const [items, setItems] = useState(makeDefaultItems);
-      const [unit, setUnit] = useState(1);
-      const [version, setVersion] = useState(0);
-      const nextId = useRef(3);
+      const [initial] = useState(loadState);
+      const [title, setTitle] = useState(initial.title);
+      const [date, setDate] = useState(initial.date);
+      const [people, setPeople] = useState(initial.people);
+      const [items, setItems] = useState(initial.items);
+      const [accounts, setAccounts] = useState(initial.accounts);
+      const [saveError, setSaveError] = useState(false);
+      const nextId = useRef(Math.max(0, ...initial.items.map((i) => i.id || 0)) + 1);
+
+      useEffect(() => {
+        try {
+          const text = JSON.stringify({ title, date, people, items, accounts });
+          if (text === JSON.stringify(makeDefaultState())) localStorage.removeItem(STATE_KEY);
+          else localStorage.setItem(STATE_KEY, text);
+          setSaveError(false);
+        } catch (err) {
+          setSaveError(true);
+        }
+      }, [title, date, people, items, accounts]);
+
       const [places, setPlaces] = useState(loadPlaces);
       const [storageError, setStorageError] = useState(false);
       const placesRef = useRef(null);
-      const result = settle(people, items, unit);
+      const result = settle(people, items);
 
       const updatePlaces = (next) => {
         setPlaces(next);
@@ -553,12 +592,13 @@
       const changeItem = (id, patch) => setItems(items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
       const addItem = () => setItems([...items, { id: nextId.current++, name: '', amount: 0, payer: '', members: [...people] }]);
       const reset = () => {
-        setTitle('타마린드 & 팀홀튼 모임');
-        setDate(DEFAULT_DATE);
-        setPeople(DEFAULT_PEOPLE);
-        setItems(makeDefaultItems());
-        setUnit(1);
-        setVersion(version + 1);
+        if (!window.confirm('입력한 내용을 지우고 처음 값으로 돌릴까요? (가게 수첩은 남아요)')) return;
+        const fresh = makeDefaultState();
+        setTitle(fresh.title);
+        setDate(fresh.date);
+        setPeople(fresh.people);
+        setItems(fresh.items);
+        setAccounts(fresh.accounts);
       };
 
       return (
@@ -597,16 +637,19 @@
             <Button variant="secondary" className="mt-3 w-full" onClick={addItem}>+ 결제 추가</Button>
           </Card>
 
-          <Card>
-            <p className="mb-2 text-xs font-semibold text-stone-500">끝자리 처리 (단위 아래는 버림)</p>
-            <div className="flex flex-wrap gap-2">
-              {[[1, '그대로'], [10, '10원'], [100, '100원'], [1000, '1,000원']].map(([value, label]) => (
-                <Chip key={value} active={unit === value} onClick={() => setUnit(value)}>{label}</Chip>
-              ))}
-            </div>
+          <Card title="정산 규칙">
+            <ul className="list-disc space-y-1 pl-5 text-sm text-stone-600">
+              <li>1인 금액은 <b>100원 단위로 올려서</b> 내요.</li>
+              <li>올려서 남는 돈은 <b>결제한 사람</b>이 가져요.</li>
+              <li>예: 100,000원을 3명이 나누면, 두 사람은 33,400원씩 보내고 결제한 사람은 33,200원만 부담해요.</li>
+            </ul>
+            <p role="status" className={`mt-3 text-xs ${saveError ? 'text-rose-600' : 'text-stone-500'}`}>
+              {saveError ? '이 브라우저에서는 저장되지 않아요. 새로고침하면 입력한 내용이 사라져요.' : '입력한 내용은 이 브라우저에 자동 저장돼요.'}
+            </p>
           </Card>
 
-          <Result key={version} title={title} date={date} people={people} items={items} result={result} places={places} />
+          <Result title={title} date={date} people={people} items={items} result={result} places={places}
+            accounts={accounts} onAccount={(name, value) => setAccounts({ ...accounts, [name]: value })} />
 
           <div ref={placesRef}>
             <Places places={places} storageError={storageError} onSave={savePlace}
