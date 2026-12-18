@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MBTI 업무스타일 체크</title>
+  <link rel="icon" href="data:,">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased break-keep">
+  <div id="root"><p class="p-10 text-center text-slate-400">불러오는 중…</p></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // ========================================
+    // 📦 데이터: 질문 (축마다 3문항 → 동점 없음)
+    // ========================================
+    const AXES = [
+      { id: 'EI', left: 'E', right: 'I', leftLabel: '함께 풀기', rightLabel: '혼자 정리' },
+      { id: 'SN', left: 'S', right: 'N', leftLabel: '사실·경험', rightLabel: '방향·가능성' },
+      { id: 'TF', left: 'T', right: 'F', leftLabel: '근거 우선', rightLabel: '사람 우선' },
+      { id: 'JP', left: 'J', right: 'P', leftLabel: '계획형', rightLabel: '유연형' },
+    ];
+
+    const QUESTIONS = [
+      { q: '새 팀에 합류한 첫날, 나는?', options: [
+        { v: 'E', text: '먼저 말을 걸고 커피라도 마시며 분위기부터 익힌다' },
+        { v: 'I', text: '기존 자료부터 훑어보고, 필요할 때 한 명씩 이야기한다' } ] },
+      { q: '새 업무를 맡을 때 더 반가운 말은?', options: [
+        { v: 'S', text: '“지난번 결과물이랑 진행 순서 정리한 거 여기 있어요”' },
+        { v: 'N', text: '“이 일을 왜 하는지, 어떤 그림을 원하는지 말해 줄게요”' } ] },
+      { q: '동료의 기획안에서 빈틈이 보인다.', options: [
+        { v: 'F', text: '잘한 점을 먼저 말하고, 보완할 점을 조심스럽게 꺼낸다' },
+        { v: 'T', text: '어디가 왜 문제인지 바로 짚어 주는 게 돕는 거다' } ] },
+      { q: '마감이 2주 남은 일이 생겼다.', options: [
+        { v: 'J', text: '날짜별로 할 일을 나눠 두고 미리미리 진행한다' },
+        { v: 'P', text: '이것저것 살펴보다가, 마감이 가까워지면 몰입해서 끝낸다' } ] },
+      { q: '아이디어가 꽉 막혔을 때는?', options: [
+        { v: 'I', text: '조용한 자리에서 혼자 적어 가며 정리한다' },
+        { v: 'E', text: '옆 동료를 붙잡고 말하면서 실마리를 찾는다' } ] },
+      { q: '보고서를 쓸 때 내 순서는?', options: [
+        { v: 'N', text: '핵심 메시지와 방향을 먼저 세우고 근거를 채운다' },
+        { v: 'S', text: '숫자와 사실을 차곡차곡 모은 뒤 결론을 정리한다' } ] },
+      { q: '팀에서 의견이 둘로 갈렸다.', options: [
+        { v: 'T', text: '어느 쪽이 목표에 더 맞는지 근거를 비교한다' },
+        { v: 'F', text: '다들 납득하는지, 마음 상한 사람은 없는지 살핀다' } ] },
+      { q: '갑자기 일정과 계획이 바뀌었다.', options: [
+        { v: 'P', text: '그럴 수 있지. 일단 상황에 맞춰 움직인다' },
+        { v: 'J', text: '잠깐, 계획표부터 다시 짜고 시작한다' } ] },
+      { q: '회의가 연달아 있었던 날의 퇴근길은?', options: [
+        { v: 'E', text: '오히려 탄력받아서 저녁 약속도 거뜬하다' },
+        { v: 'I', text: '아무 말 안 해도 되는 혼자만의 시간이 간절하다' } ] },
+      { q: '늘 해 오던 업무 방식이 있다면?', options: [
+        { v: 'S', text: '검증된 방식이니 조금씩 다듬으며 그대로 쓴다' },
+        { v: 'N', text: '더 나은 방법이 없을지 새로 시도해 보고 싶다' } ] },
+      { q: '내가 더 힘이 나는 피드백은?', options: [
+        { v: 'F', text: '“애 많이 썼네요. 덕분에 팀이 한결 수월했어요”' },
+        { v: 'T', text: '“이 부분 정확했어요. 저기만 바꾸면 결과가 더 좋아져요”' } ] },
+      { q: '내 책상이나 파일 폴더의 상태는?', options: [
+        { v: 'P', text: '어수선해 보여도 필요한 건 금방 찾아낸다' },
+        { v: 'J', text: '나만의 규칙대로 자리가 정해져 있다' } ] },
+    ];
+
+    // ========================================
+    // 📦 데이터: 16유형 업무스타일
+    // ========================================
+    const TYPES = {
+      ISTJ: { name: '꼼꼼한 기준 지킴이', emoji: '📋', line: '약속한 것은 정확하게, 끝까지.',
+        strengths: ['빠뜨리는 항목 없이 절차를 챙겨요', '기록과 근거가 탄탄해 믿고 맡길 수 있어요', '맡은 일은 조용히 끝까지 책임져요'],
+        cautions: ['전례 없는 방식에는 일단 선을 긋기 쉬워요', '“원칙상 안 돼요”가 차갑게 들릴 수 있어요', '혼자 다 확인하려다 일이 몰릴 수 있어요'],
+        talk: '요점과 사실 위주. 구두보다 문서나 메시지로 남기는 편이 편해요.',
+        meeting: '안건과 자료를 미리 받고 싶어 해요. 결정 사항과 담당자가 분명해야 좋은 회의예요.',
+        deadline: '역산해서 계획하고 여유 있게 제출해요. 막판 변경이 가장 힘들어요.',
+        mates: [['ENFP', '새로운 시도를 열어 주고, 나는 현실로 만들어 줘요'], ['ESTP', '현장에서 빠르게 부딪히고, 나는 뒷수습 없는 구조를 잡아요']],
+        tip: '새 제안에는 “안 되는 이유”보다 “되려면 필요한 것”을 먼저 말해 보세요.' },
+      ISFJ: { name: '든든한 살림꾼', emoji: '🧺', line: '티 안 나는 빈틈을 먼저 메워요.',
+        strengths: ['사람들이 놓친 디테일을 기억해 챙겨요', '맡은 일을 꾸준하고 안정적으로 해내요', '동료가 필요한 것을 말하기 전에 알아차려요'],
+        cautions: ['거절을 못 해 일이 쌓일 수 있어요', '내 성과를 잘 드러내지 않아 묻히기 쉬워요', '서운함을 참다가 한꺼번에 지칠 수 있어요'],
+        talk: '부드럽고 구체적으로. 1:1 대화에서 속 이야기가 잘 나와요.',
+        meeting: '경청하며 꼼꼼히 메모해요. 발언 차례를 만들어 주면 중요한 걸 짚어요.',
+        deadline: '미리 나눠서 차근차근. 급한 부탁이 끼어들면 내 일이 밀리지 않게 조심해야 해요.',
+        mates: [['ENTP', '판을 넓혀 주고, 나는 실행의 구멍을 막아 줘요'], ['ESFP', '분위기를 밝게 풀어 줘서 함께면 덜 긴장돼요']],
+        tip: '“지금은 이것까지 가능해요”라고 범위를 말하는 연습을 해 보세요.' },
+      INFJ: { name: '조용한 의미 설계자', emoji: '🕯️', line: '왜 하는 일인지 알면 깊이 파고들어요.',
+        strengths: ['흐름을 읽고 앞으로 생길 문제를 미리 봐요', '사람의 동기와 상황을 깊이 이해해요', '글과 기획에 일관된 방향을 담아요'],
+        cautions: ['머릿속 그림이 설명 없이 결론으로만 나올 수 있어요', '완성도 기준이 높아 혼자 오래 붙들 수 있어요', '의미 없어 보이는 일엔 에너지가 뚝 떨어져요'],
+        talk: '맥락과 의도를 중요하게 여겨요. 생각을 정리한 글로 전할 때 가장 정확해요.',
+        meeting: '한참 듣다가 핵심을 한 번에 정리해요. 소규모 회의가 잘 맞아요.',
+        deadline: '속으로 큰 계획을 세워 두고 꾸준히. 완벽을 노리다 빠듯해지기도 해요.',
+        mates: [['ENFP', '아이디어를 쏟아내면 나는 방향을 잡아 줘요'], ['ESTJ', '구상을 일정과 담당으로 바꿔 실행시켜 줘요']],
+        tip: '70% 완성 상태에서 한 번 보여 주세요. 방향 확인이 빨라져요.' },
+      INTJ: { name: '멀리 보는 설계자', emoji: '♟️', line: '목표를 정하면 가장 효율적인 길을 그려요.',
+        strengths: ['장기 전략과 구조를 빠르게 세워요', '비효율을 발견하면 개선안까지 내놔요', '혼자서도 높은 몰입으로 결과를 내요'],
+        cautions: ['설명을 생략해 독단적으로 보일 수 있어요', '감정적인 신호를 놓치기 쉬워요', '내 방식이 낫다고 느끼면 위임이 어려워요'],
+        talk: '짧고 논리적으로. 결론과 근거를 함께 말하는 걸 좋아해요.',
+        meeting: '목적 없는 회의를 싫어해요. 결정할 것이 분명하면 날카롭게 참여해요.',
+        deadline: '초반에 설계를 끝내고 계획대로. 위험 요소까지 미리 대비해요.',
+        mates: [['ENFP', '사람과 가능성을 연결해 내 계획에 숨을 불어넣어요'], ['ENTP', '허점을 함께 토론하며 전략을 단단하게 만들어요']],
+        tip: '결정을 알리기 전에 “이렇게 생각한 이유”를 한 줄 덧붙여 보세요.' },
+      ISTP: { name: '실전 해결사', emoji: '🔧', line: '말보다 손. 고장 난 곳부터 찾아요.',
+        strengths: ['문제의 원인을 빠르고 냉정하게 짚어요', '급한 상황에서 침착해요', '도구와 방법을 금방 익혀 효율을 높여요'],
+        cautions: ['진행 상황 공유가 적어 주변이 궁금해해요', '반복 업무나 긴 절차에 흥미를 잃기 쉬워요', '무뚝뚝하게 비칠 수 있어요'],
+        talk: '필요한 말만 간결하게. 긴 설명보다 직접 보여 주기를 좋아해요.',
+        meeting: '짧을수록 좋아요. 실제 문제를 놓고 이야기할 때 말이 많아져요.',
+        deadline: '효율적으로 몰아서. 어느 정도 걸릴지 감을 잘 잡아요.',
+        mates: [['ESFJ', '사람 사이 소통을 챙겨 줘서 나는 문제 해결에 집중해요'], ['ENTJ', '큰 목표를 정해 주면 막힌 곳을 내가 뚫어요']],
+        tip: '“지금 여기까지 했어요” 한 줄이면 협업 신뢰가 크게 올라가요.' },
+      ISFP: { name: '섬세한 감각러', emoji: '🎨', line: '조용하지만 완성도는 눈에 띄게.',
+        strengths: ['보기 좋고 쓰기 편하게 다듬는 감각이 있어요', '상대 입장을 배려하며 유연하게 협력해요', '눈앞의 일에 성실하게 몰입해요'],
+        cautions: ['반대 의견을 삼키기 쉬워요', '먼 미래 계획 세우기가 버거울 수 있어요', '날 선 비판을 오래 곱씹어요'],
+        talk: '차분하고 따뜻하게. 압박 없는 편한 분위기에서 의견이 잘 나와요.',
+        meeting: '앞에 나서기보다 듣는 편. 미리 생각할 시간을 주면 좋아요.',
+        deadline: '내 속도로 몰입해서 맞춰요. 잘게 나눈 중간 마감이 도움이 돼요.',
+        mates: [['ENFJ', '내 강점을 알아보고 말할 기회를 만들어 줘요'], ['ESTJ', '순서와 기준을 잡아 줘서 감각을 마음껏 써요']],
+        tip: '동의하지 않을 땐 “저는 조금 다르게 봤어요”로 시작해 보세요.' },
+      INFP: { name: '진심 담는 이야기꾼', emoji: '🌱', line: '마음이 움직이면 누구보다 정성껏.',
+        strengths: ['사용자와 동료의 마음을 잘 상상해요', '독창적인 표현과 아이디어를 내요', '가치 있다고 믿는 일에 끈기를 보여요'],
+        cautions: ['우선순위보다 끌리는 일부터 할 수 있어요', '피드백을 나에 대한 평가로 받기 쉬워요', '갈등을 피하다 결정이 늦어져요'],
+        talk: '진솔하게. 글로 정리할 시간이 있으면 훨씬 잘 전해요.',
+        meeting: '자유로운 브레인스토밍에서 빛나요. 다그치는 분위기에선 말수가 줄어요.',
+        deadline: '영감이 올 때 속도가 붙어요. 작은 중간 목표를 미리 정해 두면 안전해요.',
+        mates: [['ENFJ', '가치를 공유하면서 실행까지 이끌어 줘요'], ['ENTJ', '현실적인 목표로 다듬어 결과물이 세상에 나와요']],
+        tip: '“완벽한 하나”보다 “오늘 보낼 초안”을 목표로 잡아 보세요.' },
+      INTP: { name: '원리 파고드는 탐구러', emoji: '🔬', line: '“왜?”가 풀려야 손이 움직여요.',
+        strengths: ['복잡한 문제를 구조적으로 분석해요', '남들이 당연시한 가정의 허점을 찾아요', '새 지식과 기술을 빠르게 흡수해요'],
+        cautions: ['분석이 길어져 마무리가 늦어질 수 있어요', '설명이 어렵고 길어지기 쉬워요', '단순 반복·행정 업무를 미뤄요'],
+        talk: '정확한 개념과 논리를 좋아해요. 토론은 공격이 아니라 검증이에요.',
+        meeting: '관심 있는 주제엔 깊게, 아니면 조용히. 근거 없는 결정엔 질문을 던져요.',
+        deadline: '머릿속 정리가 끝나면 단숨에. 그 전까지가 길 수 있어요.',
+        mates: [['ENTJ', '분석을 결정과 실행으로 이어 줘요'], ['ESFJ', '일정과 사람을 챙겨 내 구멍을 메워 줘요']],
+        tip: '조사를 시작할 때 “언제까지만 파고들지”를 먼저 정해 보세요.' },
+      ESTP: { name: '일단 부딪히는 돌파꾼', emoji: '⚡', line: '고민할 시간에 한 번 해 봐요.',
+        strengths: ['상황 판단과 실행이 빨라요', '협상과 현장 대응에 강해요', '위기에서 분위기를 반전시켜요'],
+        cautions: ['장기적인 영향을 건너뛸 수 있어요', '문서 작업과 마무리가 허술해지기 쉬워요', '직설적인 말이 세게 들릴 수 있어요'],
+        talk: '시원하고 빠르게. 긴 메시지보다 바로 통화나 대화를 선호해요.',
+        meeting: '지루하면 못 견뎌요. 결론 내고 바로 움직이길 원해요.',
+        deadline: '닥쳤을 때 집중력이 폭발해요. 앞쪽에 작은 마감을 두면 사고가 줄어요.',
+        mates: [['ISTJ', '내가 벌인 일을 빈틈없이 정리해 줘요'], ['ISFJ', '놓친 사람과 디테일을 챙겨 줘요']],
+        tip: '실행 전에 “이게 틀리면 되돌릴 수 있나?” 딱 한 번만 확인하세요.' },
+      ESFP: { name: '분위기 살리는 현장 메이커', emoji: '🎉', line: '같이 하면 일도 재밌어져요.',
+        strengths: ['팀의 긴장을 풀고 활력을 더해요', '고객·현장 반응을 금방 읽어요', '필요한 순간 바로 몸을 움직여 도와요'],
+        cautions: ['즐거운 일에 밀려 지루한 일이 뒤로 가요', '복잡한 장기 계획에 금방 지쳐요', '부정적인 이야기를 피하고 싶어 해요'],
+        talk: '표정과 예시가 있는 대화. 칭찬과 반응이 오가면 신나요.',
+        meeting: '분위기 메이커. 직접 해 보거나 보여 주는 방식이면 집중해요.',
+        deadline: '막판 스퍼트형. 함께 체크해 줄 짝이 있으면 든든해요.',
+        mates: [['ISTJ', '일정과 기준을 잡아 줘서 안심하고 뛰어요'], ['ISFJ', '차분하게 뒤를 받쳐 주는 최고의 짝이에요']],
+        tip: '아침에 “오늘 꼭 끝낼 것 1개”를 적고 시작해 보세요.' },
+      ENFP: { name: '아이디어 폭죽', emoji: '🎆', line: '가능성이 보이면 눈부터 반짝.',
+        strengths: ['새 아이디어를 끝없이 연결해요', '사람을 설득하고 동기를 불어넣어요', '변화에 빠르게 적응해요'],
+        cautions: ['시작은 많고 마무리가 밀릴 수 있어요', '세부 확인을 건너뛰기 쉬워요', '관심이 식으면 속도가 확 줄어요'],
+        talk: '활기차게 이야기를 확장해요. 반응이 있어야 더 잘 풀려요.',
+        meeting: '브레인스토밍의 엔진. 안건을 벗어나지 않게 도와줄 사람이 있으면 좋아요.',
+        deadline: '흥이 오르면 무섭게 해내요. 체크리스트와 중간 점검이 필수예요.',
+        mates: [['INTJ', '흩어진 아이디어를 실현 가능한 전략으로 묶어요'], ['ISTJ', '내가 놓친 절차와 마감을 챙겨 줘요']],
+        tip: '새 일을 벌이기 전에 진행 중인 일 하나를 먼저 닫아 보세요.' },
+      ENTP: { name: '판 뒤집는 질문꾼', emoji: '🧩', line: '“꼭 그렇게 해야 해요?”',
+        strengths: ['고정관념을 깨는 해법을 내요', '토론으로 문제를 빠르게 검증해요', '낯선 과제를 즐기며 배워요'],
+        cautions: ['반론이 습관처럼 보여 상대가 지칠 수 있어요', '실행보다 구상이 즐거워 마무리가 약해요', '정해진 규칙을 가볍게 여기기 쉬워요'],
+        talk: '빠른 주고받기와 토론. 반대 의견도 재료로 반겨요.',
+        meeting: '판을 흔드는 질문으로 논의를 살려요. 결론 시간을 정해 두면 좋아요.',
+        deadline: '마감 직전의 긴장감을 연료로 써요. 마무리 담당과 짝이 되면 강력해요.',
+        mates: [['INFJ', '깊은 통찰로 내 아이디어에 방향을 줘요'], ['ISFJ', '실행의 빈틈을 꼼꼼히 메워 줘요']],
+        tip: '반론 전에 “좋은 점은 이거예요”를 먼저 말해 보세요.' },
+      ESTJ: { name: '착착 굴리는 운영 반장', emoji: '🗂️', line: '누가, 무엇을, 언제까지.',
+        strengths: ['일을 나누고 일정을 관리하는 데 능해요', '결정이 빠르고 책임감이 강해요', '흐트러진 상황에 질서를 만들어요'],
+        cautions: ['속도를 내다 팀원 사정을 지나칠 수 있어요', '내 기준을 모두에게 적용하기 쉬워요', '검증 안 된 아이디어를 빨리 잘라요'],
+        talk: '명확하고 직설적으로. 결론부터 말하는 걸 선호해요.',
+        meeting: '직접 진행하는 편. 시간 지키고 할 일을 정해야 끝난 거예요.',
+        deadline: '마감은 약속. 중간 점검까지 잡고 관리해요.',
+        mates: [['ISTP', '돌발 문제를 조용히 해결해 일정이 안 흔들려요'], ['INFP', '사람의 마음과 새 관점을 채워 줘요']],
+        tip: '지시하기 전에 “어떻게 하는 게 좋을까요?”를 한 번 물어보세요.' },
+      ESFJ: { name: '팀 챙김 매니저', emoji: '🤝', line: '함께 잘되는 게 제일 중요해요.',
+        strengths: ['팀 분위기와 협업 흐름을 챙겨요', '약속과 일정을 성실히 지켜요', '필요한 사람끼리 잘 연결해 줘요'],
+        cautions: ['인정받지 못하면 쉽게 지쳐요', '싫은 소리를 미루다 문제가 커질 수 있어요', '남의 일까지 떠안기 쉬워요'],
+        talk: '친근하고 자주. 안부와 감사 표현이 자연스러워요.',
+        meeting: '모두가 말할 수 있게 살펴요. 합의가 되면 빠르게 실행해요.',
+        deadline: '계획을 세우고 서로 확인하며 지켜요. 혼자보다 함께가 편해요.',
+        mates: [['ISTP', '객관적으로 문제를 짚어 줘 균형이 맞아요'], ['INTP', '논리를 보태 주고, 나는 사람과 일정을 이어요']],
+        tip: '불편한 이야기는 짧게, 일찍 하는 편이 모두에게 친절해요.' },
+      ENFJ: { name: '성장 밀어주는 길잡이', emoji: '🧭', line: '팀이 자라는 모습이 곧 성과.',
+        strengths: ['목표를 공감 가는 이야기로 전해요', '팀원의 강점을 발견해 맡겨요', '갈등을 대화로 풀어내요'],
+        cautions: ['모두를 만족시키려다 결정이 흔들려요', '남을 돕느라 내 업무가 밀릴 수 있어요', '비판을 개인적으로 받아들이기 쉬워요'],
+        talk: '상대에 맞춰 따뜻하게. 의도와 기대를 분명히 나눠요.',
+        meeting: '자연스럽게 진행자 역할. 조용한 사람의 의견도 끌어내요.',
+        deadline: '팀 일정을 살피며 미리 조율해요. 내 몫의 시간도 따로 잡아야 해요.',
+        mates: [['INFP', '진정성 있는 아이디어를 함께 키워요'], ['ISTP', '냉정한 문제 해결로 내 따뜻함을 보완해요']],
+        tip: '일정표에 “방해 금지 집중 시간”을 먼저 넣어 보세요.' },
+      ENTJ: { name: '목표 직진 추진러', emoji: '🚀', line: '목표를 세웠다면, 되게 만들어요.',
+        strengths: ['큰 목표를 실행 계획으로 바꿔요', '결단이 빠르고 추진력이 강해요', '성과를 위해 구조와 역할을 정비해요'],
+        cautions: ['밀어붙이면 주변이 숨 가빠해요', '과정의 노력에 칭찬이 인색할 수 있어요', '쉬는 것도 미루기 쉬워요'],
+        talk: '핵심과 다음 행동 위주. 근거 있는 반박은 환영해요.',
+        meeting: '결정을 내리는 자리로 여겨요. 늘어지면 직접 정리해요.',
+        deadline: '공격적으로 잡고 관리해요. 팀의 여력을 함께 확인해야 해요.',
+        mates: [['INTP', '깊은 분석으로 놓친 허점을 잡아 줘요'], ['INFP', '일의 의미와 사람의 마음을 일깨워 줘요']],
+        tip: '회의를 끝낼 때 결과 말고 “수고한 과정”도 한마디 해 보세요.' },
+    };
+
+    const TYPE_ORDER = [
+      'ISTJ', 'ISFJ', 'INFJ', 'INTJ',
+      'ISTP', 'ISFP', 'INFP', 'INTP',
+      'ESTP', 'ESFP', 'ENFP', 'ENTP',
+      'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ',
+    ];
+
+    // 성향 그룹별 색 (Tailwind CDN이 인식하도록 클래스 전체를 적어 둠)
+    const THEMES = {
+      NT: { hero: 'from-violet-600 to-indigo-600', soft: 'bg-violet-50 text-violet-800 hover:bg-violet-100' },
+      NF: { hero: 'from-emerald-600 to-teal-600', soft: 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100' },
+      SJ: { hero: 'from-sky-600 to-blue-600', soft: 'bg-sky-50 text-sky-800 hover:bg-sky-100' },
+      SP: { hero: 'from-amber-600 to-orange-600', soft: 'bg-amber-50 text-amber-800 hover:bg-amber-100' },
+    };
+
+    function themeOf(code) {
+      if (code[1] === 'N') return THEMES[code[2] === 'T' ? 'NT' : 'NF'];
+      return THEMES[code[3] === 'J' ? 'SJ' : 'SP'];
+    }
+
+    // 답변 배열 → 글자별 득표수와 유형 코드
+    function scoreAnswers(answers) {
+      const counts = {};
+      answers.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+      const code = AXES.map((a) => ((counts[a.left] || 0) > (counts[a.right] || 0) ? a.left : a.right)).join('');
+      return { code, counts };
+    }
+
+    // ========================================
+    // 🎨 Design System
+    // ========================================
+    function Button({ variant = 'primary', className = '', children, ...props }) {
+      const variants = {
+        primary: 'bg-slate-900 text-white hover:bg-slate-700',
+        secondary: 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-100',
+        ghost: 'text-slate-500 hover:text-slate-900',
+      };
+      return (
+        <button type="button"
+          className={`rounded-xl px-5 py-3 font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300 disabled:opacity-40 disabled:cursor-default ${variants[variant]} ${className}`}
+          {...props}>
+          {children}
+        </button>
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <section className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</section>;
+    }
+
+    function BulletList({ items, mark }) {
+      return (
+        <ul className="mt-2 space-y-2">
+          {items.map((item) => (
+            <li key={item} className="flex gap-2 leading-relaxed">
+              <span aria-hidden="true">{mark}</span><span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    // ========================================
+    // 🔀 해시 라우팅
+    // ========================================
+    function useHashPath() {
+      const read = () => window.location.hash.replace(/^#/, '') || '/';
+      const [path, setPath] = useState(read);
+      useEffect(() => {
+        const onChange = () => setPath(read());
+        window.addEventListener('hashchange', onChange);
+        return () => window.removeEventListener('hashchange', onChange);
+      }, []);
+      return path;
+    }
+
+    const go = (path) => { window.location.hash = path; };
+
+    // ========================================
+    // 📄 Pages
+    // ========================================
+    function HomePage() {
+      return (
+        <div className="space-y-5 text-center">
+          <div className="pt-8">
+            <p className="text-6xl" aria-hidden="true">💼</p>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">MBTI 업무스타일 체크</h1>
+            <p className="mt-3 text-slate-500">일할 때의 나는 어떤 사람일까?<br />강점부터 잘 맞는 동료까지 한 번에 확인해요.</p>
+          </div>
+          <Card className="space-y-3">
+            <Button className="w-full text-lg" onClick={() => go('/quiz')}>업무 상황 질문으로 알아보기</Button>
+            <p className="text-sm text-slate-400">{QUESTIONS.length}문항 · 약 2분</p>
+            <Button variant="secondary" className="w-full" onClick={() => go('/pick')}>내 MBTI를 알아요, 바로 고를게요</Button>
+          </Card>
+        </div>
+      );
+    }
+
+    function QuizPage({ onFinish }) {
+      const [answers, setAnswers] = useState([]);
+      const step = answers.length;
+      const current = QUESTIONS[step];
+
+      const choose = (value, event) => {
+        if (event.detail > 1) return; // 더블 클릭으로 다음 문항까지 넘어가는 것 방지
+        const next = [...answers, value];
+        if (next.length === QUESTIONS.length) onFinish(next);
+        else setAnswers(next);
+      };
+
+      if (!current) return null;
+
+      return (
+        <div className="space-y-4">
+          <div>
+            <div className="flex justify-between text-sm text-slate-500">
+              <span>업무 상황 질문</span>
+              <span>{step + 1} / {QUESTIONS.length}</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"
+              role="progressbar" aria-label="진행률" aria-valuemin={0} aria-valuemax={QUESTIONS.length} aria-valuenow={step}>
+              <div className="h-full rounded-full bg-indigo-500 transition-all" style={{ width: `${(step / QUESTIONS.length) * 100}%` }} />
+            </div>
+          </div>
+          <Card>
+            <h2 className="text-xl font-bold leading-snug" aria-live="polite">{current.q}</h2>
+            <div className="mt-5 space-y-3" key={step}>
+              {current.options.map((option) => (
+                <Button key={option.v} variant="secondary" className="w-full text-left font-medium leading-relaxed"
+                  onClick={(e) => choose(option.v, e)}>
+                  {option.text}
+                </Button>
+              ))}
+            </div>
+          </Card>
+          <div className="flex justify-between">
+            <Button variant="ghost" disabled={step === 0} onClick={() => setAnswers(answers.slice(0, -1))}>← 이전 질문</Button>
+            <Button variant="ghost" onClick={() => go('/')}>처음으로</Button>
+          </div>
+        </div>
+      );
+    }
+
+    function PickPage({ onPick }) {
+      return (
+        <div className="space-y-4">
+          <h1 className="pt-2 text-center text-2xl font-extrabold">내 MBTI를 골라 주세요</h1>
+          <div className="grid grid-cols-4 gap-2">
+            {TYPE_ORDER.map((code) => (
+              <button key={code} type="button" onClick={() => onPick(code)}
+                className={`rounded-xl py-4 text-center transition focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300 ${themeOf(code).soft}`}>
+                <span className="block text-2xl" aria-hidden="true">{TYPES[code].emoji}</span>
+                <span className="mt-1 block text-sm font-bold">{code}</span>
+              </button>
+            ))}
+          </div>
+          <div className="text-center">
+            <Button variant="ghost" onClick={() => go('/')}>← 처음으로</Button>
+          </div>
+        </div>
+      );
+    }
+
+    function ScoreBars({ counts }) {
+      return (
+        <Card>
+          <h2 className="font-bold">내 답변 비율</h2>
+          <div className="mt-3 space-y-3">
+            {AXES.map((axis) => {
+              const left = counts[axis.left] || 0;
+              const right = counts[axis.right] || 0;
+              const leftPercent = Math.round((left / (left + right)) * 100);
+              return (
+                <div key={axis.id}>
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className={left > right ? 'font-bold' : 'text-slate-400'}>{axis.left} {axis.leftLabel} {leftPercent}%</span>
+                    <span className={right > left ? 'font-bold' : 'text-slate-400'}>{100 - leftPercent}% {axis.rightLabel} {axis.right}</span>
+                  </div>
+                  <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div className={left > right ? 'bg-indigo-500' : 'bg-slate-200'} style={{ width: `${leftPercent}%` }} />
+                    <div className={right > left ? 'bg-indigo-500' : 'bg-slate-200'} style={{ width: `${100 - leftPercent}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      );
+    }
+
+    function ResultPage({ code, counts, onRestart }) {
+      const type = TYPES[code];
+      const habits = [
+        ['💬 소통 방식', type.talk],
+        ['🗓️ 회의 스타일', type.meeting],
+        ['⏰ 마감 스타일', type.deadline],
+      ];
+
+      return (
+        <div className="space-y-4">
+          <header className={`rounded-2xl bg-gradient-to-br p-7 text-center text-white ${themeOf(code).hero}`}>
+            <p className="text-5xl" aria-hidden="true">{type.emoji}</p>
+            <p className="mt-3 text-lg font-semibold tracking-widest opacity-90">{code}</p>
+            <h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">{type.name}</h1>
+            <p className="mt-2 opacity-90">{type.line}</p>
+          </header>
+
+          {counts && <ScoreBars counts={counts} />}
+
+          <Card>
+            <h2 className="font-bold">강점</h2>
+            <BulletList items={type.strengths} mark="✅" />
+          </Card>
+          <Card>
+            <h2 className="font-bold">주의할 점</h2>
+            <BulletList items={type.cautions} mark="⚠️" />
+          </Card>
+          <Card className="space-y-4">
+            {habits.map(([title, text]) => (
+              <div key={title}>
+                <h2 className="font-bold">{title}</h2>
+                <p className="mt-1 leading-relaxed">{text}</p>
+              </div>
+            ))}
+          </Card>
+          <Card>
+            <h2 className="font-bold">잘 맞는 동료 유형</h2>
+            <div className="mt-3 space-y-2">
+              {type.mates.map(([mate, why]) => (
+                <button key={mate} type="button" onClick={() => go(`/result/${mate}`)}
+                  className={`block w-full rounded-xl p-4 text-left transition focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300 ${themeOf(mate).soft}`}>
+                  <span className="font-bold">{TYPES[mate].emoji} {mate} · {TYPES[mate].name}</span>
+                  <span className="mt-1 block text-sm leading-relaxed">{why}</span>
+                </button>
+              ))}
+            </div>
+          </Card>
+          <Card className="bg-amber-50 ring-amber-200">
+            <h2 className="font-bold">💡 일할 때 한 가지 팁</h2>
+            <p className="mt-1 leading-relaxed">{type.tip}</p>
+          </Card>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button onClick={onRestart}>🔄 다시 하기</Button>
+            <Button variant="secondary" onClick={() => go('/pick')}>다른 유형 보기</Button>
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🚀 App
+    // ========================================
+    function App() {
+      const path = useHashPath();
+      const [quizResult, setQuizResult] = useState(null); // 질문으로 얻은 결과만 저장
+
+      useEffect(() => { window.scrollTo(0, 0); }, [path]);
+
+      const finishQuiz = (answers) => {
+        const result = scoreAnswers(answers);
+        setQuizResult(result);
+        window.location.replace(`#/result/${result.code}`);
+      };
+
+      const pickType = (code) => {
+        setQuizResult(null);
+        go(`/result/${code}`);
+      };
+
+      const restart = () => {
+        setQuizResult(null);
+        go('/');
+      };
+
+      const resultCode = (path.match(/^\/result\/([a-z]{4})$/i) || [])[1]?.toUpperCase();
+
+      let page;
+      if (path === '/quiz') page = <QuizPage onFinish={finishQuiz} />;
+      else if (path === '/pick') page = <PickPage onPick={pickType} />;
+      else if (TYPES[resultCode]) {
+        const counts = quizResult?.code === resultCode ? quizResult.counts : null;
+        page = <ResultPage code={resultCode} counts={counts} onRestart={restart} />;
+      } else page = <HomePage />;
+
+      return (
+        <main className="mx-auto min-h-screen max-w-lg px-4 py-6">
+          {page}
+          <footer className="mt-8 text-center text-xs leading-relaxed text-slate-400">
+            재미로 보는 자가 체크예요. 공식 MBTI 검사가 아니며,<br />
+            채용·평가처럼 중요한 판단에는 쓰지 마세요.
+          </footer>
+        </main>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

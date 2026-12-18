@@ -20,6 +20,15 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["week-3/3주차퀘스트/flower-midjourney/server.js"],
       "port": 3200
+    },
+    {
+      "name": "mbti-work-style",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs');h.createServer((q,r)=>{r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end(f.readFileSync('week-3/3주차퀘스트/mbti-work-style/index.html'))}).listen(process.env.PORT||3300,'127.0.0.1')"
+      ],
+      "port": 3300
     }
   ]
 }
