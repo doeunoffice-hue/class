@@ -12,7 +12,7 @@
     {
       "name": "my-chatgpt",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["week-3/my-chatgpt/server.js"],
+      "runtimeArgs": ["week-3/3주차퀘스트/my-chatgpt/server.js"],
       "port": 3100
     }
   ]

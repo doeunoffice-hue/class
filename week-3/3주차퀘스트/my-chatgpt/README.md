@@ -16,7 +16,7 @@
 3. 저장소의 맨 위 폴더에서 서버를 켜고 `http://localhost:3100`을 엽니다. (Node 20.12 이상, 설치할 패키지 없음)
 
    ```bash
-   node week-3/my-chatgpt/server.js
+   node week-3/3주차퀘스트/my-chatgpt/server.js
    ```
 
 ### 쓰기
@@ -47,7 +47,7 @@
 | `package.json`, `vercel.json` | 실행과 배포 설정 |
 
 ```bash
-node --test week-3/my-chatgpt/tests/app.test.js
+node --test week-3/3주차퀘스트/my-chatgpt/tests/app.test.js
 ```
 
 ## 알아둘 점

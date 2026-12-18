@@ -7,7 +7,7 @@ const crypto = require('crypto');
 
 // ── Config ──────────────────────────────────
 // 로컬: 이 폴더의 .env 또는 class/.env / Vercel: 프로젝트 환경변수
-for (const file of [path.join(__dirname, '.env'), path.join(__dirname, '../../.env')]) {
+for (const file of [path.join(__dirname, '.env'), path.join(__dirname, '../../../.env')]) {
   try { process.loadEnvFile(file); } catch { /* 없으면 넘어간다 */ }
 }
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
