@@ -14,6 +14,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["week-3/3주차퀘스트/my-chatgpt/server.js"],
       "port": 3100
+    },
+    {
+      "name": "flower-midjourney",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["week-3/3주차퀘스트/flower-midjourney/server.js"],
+      "port": 3200
     }
   ]
 }

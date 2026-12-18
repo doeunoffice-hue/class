@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>꽃이미지 모음 미드저니</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23181820'/><g fill='%23ff7aa8'><circle cx='16' cy='8.5' r='5'/><circle cx='23' cy='13.7' r='5'/><circle cx='20.4' cy='22' r='5'/><circle cx='11.6' cy='22' r='5'/><circle cx='9' cy='13.7' r='5'/></g><circle cx='16' cy='16' r='4' fill='%23ffd15c'/></svg>">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    html { background: #0b0b0f; color-scheme: dark; }
+    .shimmer { animation: shimmer 1.4s linear infinite; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.14) 50%, transparent 70%); background-size: 250% 100%; }
+    @keyframes shimmer { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
+  </style>
+</head>
+<body class="text-zinc-100 antialiased">
+  <div id="root"><p style="padding:24px;color:#a1a1aa">불러오는 중… (인터넷 연결이 필요해요)</p></div>
+
+  <script type="text/babel">
+    // ========================================
+    // 1. React Hooks
+    // ========================================
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // ========================================
+    // 2. 🌸 꽃 그림 엔진 (AI 대신 canvas로 직접 그림)
+    //    같은 프롬프트 + 같은 시드 = 항상 같은 그림
+    // ========================================
+    const RATIOS = { '1:1': [1, 1], '2:3': [2, 3], '3:2': [3, 2], '16:9': [16, 9] };
+    const STYLES = ['수채화', '픽셀 아트', '3D 애니메이션', '흑백 스케치'];
+
+    // 스타일 버튼은 프롬프트 뒤에 ", ○○ 스타일" 문구를 붙인다
+    const STYLE_TEXT = new RegExp(`,?\\s*(${STYLES.join('|')}) 스타일`, 'g');
+    const styleOf = (text) => [...text.matchAll(STYLE_TEXT)].map((m) => m[1]).pop() || '';
+    const stripStyle = (text) => text.replace(STYLE_TEXT, '');
+    const withStyle = (text, style, max = 200) => {
+      const tail = style ? `, ${style} 스타일` : '';
+      return stripStyle(text).slice(0, max - tail.length) + tail;
+    };
+
+    function hashText(text) {
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+      return h >>> 0;
+    }
+
+    function makeRandom(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // [색상, 채도, 밝기] 순서
+    const hsl = ([h, s, l], dl = 0, a = 1) =>
+      `hsla(${(h + 360) % 360}, ${s}%, ${Math.max(0, Math.min(100, l + dl))}%, ${a})`;
+
+    // 배경: 위 색, 아래 색, 빛 색
+    const SKIES = {
+      night:  [[232, 55, 7],  [250, 40, 24], [48, 70, 88]],
+      sunset: [[268, 42, 24], [20, 90, 62],  [42, 100, 76]],
+      dawn:   [[215, 45, 46], [22, 75, 80],  [40, 100, 92]],
+      day:    [[208, 70, 50], [188, 65, 80], [52, 100, 94]],
+      pink:   [[322, 45, 40], [346, 85, 82], [30, 100, 93]],
+      mint:   [[188, 50, 18], [152, 45, 58], [90, 80, 90]],
+      violet: [[258, 58, 12], [288, 45, 44], [300, 90, 86]],
+      ink:    [[240, 14, 6],  [200, 18, 17], [40, 60, 80]],
+    };
+
+    const MOODS = [
+      ['night', /밤|달|별|night|moon|star/i],
+      ['sunset', /노을|석양|해질|sunset/i],
+      ['dawn', /새벽|아침|안개|dawn|morning/i],
+      ['pink', /(분홍|핑크)\s*(빛)?\s*(하늘|배경)|pink sky/i],
+      ['mint', /민트|에메랄드|초록|숲|forest|green/i],
+      ['violet', /몽환|신비|꿈|dream/i],
+      ['day', /맑은|하늘|낮|햇살|sunny|sky/i],
+      ['ink', /검은|어두운|흑|dark|black/i],
+    ];
+
+    // 색 단어 뒤에 하늘·바다 등이 오면 꽃 색이 아니라 배경 이야기
+    const NOT_SCENERY = '(?!\\s*(빛)?\\s*(하늘|바다|노을|달|밤|배경))';
+    const colorWord = (words) => new RegExp(`(${words})${NOT_SCENERY}`, 'i');
+    const COLORS = [
+      [[352, 78, 50], colorWord('빨간|빨강|붉은|red')],
+      [[338, 80, 70], colorWord('분홍|핑크|pink')],
+      [[48, 95, 57],  colorWord('노란|노랑|yellow')],
+      [[40, 25, 94],  colorWord('하얀|하양|흰|white')],
+      [[272, 55, 62], colorWord('보라|purple|violet')],
+      [[216, 75, 60], colorWord('파란|파랑|푸른|blue')],
+      [[24, 92, 57],  colorWord('주황|오렌지|orange')],
+    ];
+
+    function fillGradient(ctx, x, y, w, h, stops) {
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      stops.forEach(([at, color]) => g.addColorStop(at, color));
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+    }
+
+    function circle(ctx, x, y, radius, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function glow(ctx, x, y, radius, color, alpha) {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      g.addColorStop(0, hsl(color, 0, alpha));
+      g.addColorStop(1, hsl(color, 0, 0));
+      circle(ctx, x, y, radius, g);
+    }
+
+    function leaf(ctx, x, y, length, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = hsl([125, 36, 27]);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(length * 0.45, -length * 0.34, length, 0);
+      ctx.quadraticCurveTo(length * 0.45, length * 0.34, 0, 0);
+      ctx.fill();
+      ctx.strokeStyle = hsl([110, 36, 46], 0, 0.6);
+      ctx.lineWidth = length * 0.025;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(length * 0.85, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 꽃잎 하나: round(둥근), point(뾰족), notch(끝이 갈라진)
+    function petal(ctx, angle, L, W, shape, color) {
+      ctx.save();
+      ctx.rotate(angle);
+      const g = ctx.createLinearGradient(0, 0, L, 0);
+      g.addColorStop(0, hsl(color, -20));
+      g.addColorStop(1, hsl(color, 7));
+      ctx.fillStyle = g;
+      ctx.strokeStyle = hsl(color, 18, 0.45);
+      ctx.lineWidth = L * 0.014;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      if (shape === 'point') {
+        ctx.quadraticCurveTo(L * 0.45, -W, L, 0);
+        ctx.quadraticCurveTo(L * 0.45, W, 0, 0);
+      } else if (shape === 'notch') {
+        ctx.bezierCurveTo(L * 0.3, -W * 0.8, L * 0.85, -W * 1.1, L, -W * 0.3);
+        ctx.lineTo(L * 0.87, 0);
+        ctx.lineTo(L, W * 0.3);
+        ctx.bezierCurveTo(L * 0.85, W * 1.1, L * 0.3, W * 0.8, 0, 0);
+      } else {
+        ctx.bezierCurveTo(L * 0.3, -W, L * 1.05, -W * 0.9, L, 0);
+        ctx.bezierCurveTo(L * 1.05, W * 0.9, L * 0.3, W, 0, 0);
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function ring(ctx, count, L, W, shape, color, turn, r) {
+      for (let k = 0; k < count; k++) {
+        petal(ctx, turn + (k / count) * Math.PI * 2 + (r() - 0.5) * 0.12, L * (0.92 + r() * 0.14), W, shape, color);
+      }
+    }
+
+    function stamens(ctx, r, count, radius, color) {
+      for (let i = 0; i < count; i++) {
+        const a = r() * Math.PI * 2, d = radius * (0.4 + r());
+        ctx.strokeStyle = hsl(color, 10, 0.8);
+        ctx.lineWidth = radius * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+        ctx.stroke();
+        circle(ctx, Math.cos(a) * d, Math.sin(a) * d, radius * 0.13, hsl(color));
+      }
+    }
+
+    // 꽃 머리 그리기 (원점 기준, s = 반지름)
+    const BLOOMS = {
+      rose(ctx, s, color, r) {
+        const turn = r() * 6;
+        for (let i = 0; i < 5; i++) {
+          ring(ctx, 6 - Math.floor(i / 2), s * (1 - i * 0.18), s * (0.66 - i * 0.11), 'round', [color[0], color[1], color[2] + (i % 2 ? 6 : -3)], turn + i * 0.62, r);
+        }
+        ctx.strokeStyle = hsl(color, -20, 0.5);
+        ctx.lineWidth = s * 0.025;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, s * (0.05 + i * 0.055), turn + i * 2.1, turn + i * 2.1 + 3.8);
+          ctx.stroke();
+        }
+      },
+      tulip(ctx, s, color) {
+        const cup = (dx, top, width, dl) => {
+          const g = ctx.createLinearGradient(0, s * 0.7, 0, top);
+          g.addColorStop(0, hsl(color, dl - 18));
+          g.addColorStop(1, hsl(color, dl + 10));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.7);
+          ctx.bezierCurveTo(dx - width, s * 0.6, dx - width, -s * 0.2, dx, top);
+          ctx.bezierCurveTo(dx + width, -s * 0.2, dx + width, s * 0.6, 0, s * 0.7);
+          ctx.fill();
+        };
+        cup(0, -s * 1.0, s * 0.6, -8);
+        cup(-s * 0.34, -s * 0.82, s * 0.45, 2);
+        cup(s * 0.34, -s * 0.82, s * 0.45, 2);
+        cup(0, -s * 0.55, s * 0.55, 6);
+      },
+      sunflower(ctx, s, color, r) {
+        ring(ctx, 20, s, s * 0.17, 'point', [color[0], color[1], color[2] - 9], 0.15, r);
+        ring(ctx, 18, s * 0.86, s * 0.17, 'point', color, r(), r);
+        circle(ctx, 0, 0, s * 0.42, hsl([24, 55, 17]));
+        for (let i = 1; i < 150; i++) {
+          const a = i * 2.39996, d = s * 0.4 * Math.sqrt(i / 150);
+          circle(ctx, Math.cos(a) * d, Math.sin(a) * d, s * 0.018, hsl([30 + (i % 3) * 8, 70, 24 + (i / 150) * 24]));
+        }
+      },
+      cherry(ctx, s, color, r) {
+        ring(ctx, 5, s, s * 0.58, 'notch', color, r() * 6, r);
+        stamens(ctx, r, 11, s * 0.3, [345, 75, 52]);
+        circle(ctx, 0, 0, s * 0.1, hsl([50, 90, 68]));
+      },
+      daisy(ctx, s, color, r) {
+        ring(ctx, 22, s, s * 0.11, 'round', [color[0], color[1], color[2] - 6], 0.14, r);
+        ring(ctx, 18, s * 0.86, s * 0.11, 'round', color, r(), r);
+        circle(ctx, 0, 0, s * 0.27, hsl([44, 96, 54]));
+        for (let i = 1; i < 45; i++) {
+          const a = i * 2.39996, d = s * 0.25 * Math.sqrt(i / 45);
+          circle(ctx, Math.cos(a) * d, Math.sin(a) * d, s * 0.02, hsl([36, 95, 42 + (i % 2) * 20]));
+        }
+      },
+      cosmos(ctx, s, color, r) {
+        ring(ctx, 8, s, s * 0.36, 'notch', color, r() * 6, r);
+        stamens(ctx, r, 9, s * 0.17, [45, 95, 55]);
+        circle(ctx, 0, 0, s * 0.13, hsl([40, 90, 50]));
+      },
+      lotus(ctx, s, color, r) {
+        [[9, 1.15, -8], [7, 0.98, 3], [5, 0.78, 13]].forEach(([count, len, dl], layer) => {
+          const spread = 2.9 - layer * 0.55;
+          for (let k = 0; k < count; k++) {
+            petal(ctx, -Math.PI / 2 - spread / 2 + (spread * k) / (count - 1) + (r() - 0.5) * 0.08, s * len, s * 0.3, 'point', [color[0], color[1], color[2] + dl]);
+          }
+        });
+        stamens(ctx, r, 8, s * 0.14, [48, 95, 62]);
+      },
+      hydrangea(ctx, s, color, r) {
+        for (let i = 0; i < 80; i++) {
+          const a = i * 2.39996, d = s * Math.sqrt(i / 80);
+          const tone = [color[0] + (r() - 0.5) * 42, color[1], color[2] + (r() - 0.5) * 22 + (i / 80) * 6 - 4];
+          ctx.save();
+          ctx.translate(Math.cos(a) * d, Math.sin(a) * d);
+          ring(ctx, 4, s * 0.24, s * 0.15, 'round', tone, r() * 3, r);
+          circle(ctx, 0, 0, s * 0.035, hsl(tone, 24));
+          ctx.restore();
+        }
+      },
+    };
+
+    // 꽃 종류: 기본 색과 키워드
+    const FLOWERS = {
+      rose:      { colors: [[350, 76, 50], [338, 78, 68], [40, 25, 92]], re: /장미|rose/i },
+      tulip:     { colors: [[354, 80, 54], [328, 74, 64], [44, 95, 56], [276, 50, 60]], re: /튤립|tulip/i },
+      sunflower: { colors: [[46, 96, 57]], re: /해바라기|sunflower/i },
+      cherry:    { colors: [[344, 85, 85], [350, 40, 95]], re: /벚꽃|매화|cherry|blossom/i },
+      daisy:     { colors: [[45, 25, 96]], re: /데이지|마거리트|daisy/i },
+      cosmos:    { colors: [[325, 72, 66], [300, 45, 70], [38, 25, 94]], re: /코스모스|cosmos/i },
+      lotus:     { colors: [[332, 72, 70], [42, 30, 93]], re: /연꽃|수련|lotus|lily/i },
+      lavender:  { colors: [[264, 52, 62]], re: /라벤더|lavender/i },
+      hydrangea: { colors: [[218, 66, 64], [262, 50, 66], [335, 60, 72]], re: /수국|hydrangea/i },
+    };
+
+    const FLOWER_NAMES = { rose: '장미', tulip: '튤립', sunflower: '해바라기', cherry: '벚꽃', daisy: '데이지', cosmos: '코스모스', lotus: '연꽃', lavender: '라벤더', hydrangea: '수국' };
+
+    function drawBloom(ctx, type, x, y, s, color, r, tilt) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (type !== 'tulip' && type !== 'lotus') {
+        ctx.scale(1, 0.72 + r() * 0.28);
+        ctx.rotate(tilt);
+      }
+      // 수국은 작은 꽃잎이 수백 장이라 그림자를 넣으면 눈에 띄게 느려진다
+      ctx.shadowColor = type === 'hydrangea' ? 'transparent' : 'rgba(0,0,0,0.32)';
+      ctx.shadowBlur = s * 0.16;
+      BLOOMS[type](ctx, s, color, r);
+      if (ctx.volume) {
+        // 3D 느낌: 왼쪽 위는 밝게, 오른쪽 아래는 어둡게
+        ctx.shadowColor = 'transparent';
+        ctx.globalCompositeOperation = 'overlay';
+        const light = ctx.createRadialGradient(-s * 0.35, -s * 0.4, 0, 0, 0, s * 1.05);
+        light.addColorStop(0, 'rgba(255,255,255,0.95)');
+        light.addColorStop(0.55, 'rgba(128,128,128,0)');
+        light.addColorStop(0.85, 'rgba(0,0,0,0.45)');
+        light.addColorStop(1, 'rgba(0,0,0,0)');
+        circle(ctx, 0, 0, s * 1.05, light);
+      }
+      ctx.restore();
+    }
+
+    function stem(ctx, x, y, endX, endY, s, r) {
+      const bendX = (x + endX) / 2 + (r() - 0.5) * s * 1.6;
+      const bendY = (y + endY) / 2;
+      ctx.strokeStyle = hsl([112, 34, 30]);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = s * 0.1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(bendX, bendY, endX, endY);
+      ctx.stroke();
+      const side = r() > 0.5 ? 1 : -1;
+      leaf(ctx, (x + 2 * bendX + endX) / 4, (y + 2 * bendY + endY) / 4, s * (0.8 + r() * 0.5), side > 0 ? -0.55 : Math.PI + 0.55);
+    }
+
+    function lavenderStalk(ctx, x, y, endY, s, color, r) {
+      const lean = (r() - 0.5) * s;
+      ctx.strokeStyle = hsl([105, 28, 34]);
+      ctx.lineWidth = s * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x - lean * 0.4, (y + endY) / 2, x + lean, endY);
+      ctx.stroke();
+      for (let i = 0; i < 18; i++) {
+        const t = i / 18;
+        const yy = y + t * s * 2.3;
+        const half = s * (0.05 + t * 0.14);
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = hsl([color[0] + (r() - 0.5) * 26, color[1], color[2] + (r() - 0.5) * 24]);
+          ctx.beginPath();
+          ctx.ellipse(x + side * half + lean * t * 0.1, yy + side * s * 0.04, s * 0.13, s * 0.07, side * -0.7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+
+    function butterfly(ctx, x, y, s, hue, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      [-1, 1].forEach((side) => {
+        ctx.fillStyle = hsl([hue, 85, 66]);
+        ctx.beginPath();
+        ctx.ellipse(side * s * 0.55, -s * 0.2, s * 0.62, s * 0.42, side * -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = hsl([hue + 30, 85, 56]);
+        ctx.beginPath();
+        ctx.ellipse(side * s * 0.38, s * 0.38, s * 0.38, s * 0.28, side * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = hsl([260, 30, 14]);
+      ctx.fillRect(-s * 0.06, -s * 0.5, s * 0.12, s * 1.1);
+      ctx.restore();
+    }
+
+    function backdrop(ctx, w, h, r, prompt, mood) {
+      const [top, bottom, light] = SKIES[mood];
+      const u = Math.min(w, h);
+      fillGradient(ctx, 0, 0, w, h, [[0, hsl(top)], [0.8, hsl(bottom)], [1, hsl(bottom, -14)]]);
+
+      if (mood === 'night' || mood === 'violet') {
+        for (let i = 0; i < 110; i++) circle(ctx, r() * w, r() * h * 0.6, u * (0.001 + r() * 0.003), `rgba(255,255,255,${0.3 + r() * 0.6})`);
+      }
+      const lx = w * (r() > 0.5 ? 0.68 + r() * 0.08 : 0.24 + r() * 0.08), ly = h * (0.22 + r() * 0.08);
+      glow(ctx, lx, ly, u * 0.5, light, mood === 'ink' ? 0.3 : 0.55);
+      if (mood === 'night' || mood === 'sunset') circle(ctx, lx, ly, u * 0.09, hsl(light));
+
+      // 흐릿한 빛 방울
+      for (let i = 0; i < 26; i++) glow(ctx, r() * w, r() * h, u * (0.025 + r() * 0.08), light, 0.28);
+
+      if (/산(?!책)|언덕|들판|mountain|hill/i.test(prompt)) {
+        for (let layer = 0; layer < 3; layer++) {
+          const base = 0.56 + layer * 0.12;
+          ctx.fillStyle = hsl([top[0] - 30 + layer * 10, 30, 36 - layer * 9]);
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          ctx.lineTo(0, h * base);
+          for (let k = 1; k <= 6; k++) ctx.quadraticCurveTo(w * ((k - 0.5) / 6), h * (base - 0.04 - r() * 0.14), w * (k / 6), h * (base - r() * 0.04));
+          ctx.lineTo(w, h);
+          ctx.fill();
+        }
+      }
+      if (/바다|연못|호수|강|물|sea|pond|lake|ocean/i.test(prompt) || /연꽃|수련|lotus/i.test(prompt)) {
+        fillGradient(ctx, 0, h * 0.6, w, h * 0.4, [[0, hsl([top[0], 40, 32])], [1, hsl([top[0], 45, 10])]]);
+        for (let i = 0; i < 90; i++) {
+          const t = r(), x = r() * w, y = h * (0.6 + t * 0.4), len = w * (0.02 + r() * 0.08);
+          ctx.fillStyle = hsl(light, 0, 0.12 + r() * 0.3);
+          ctx.fillRect(x - len / 2, y, len, h * (0.0015 + t * 0.003));
+        }
+      }
+    }
+
+    function weather(ctx, w, h, r, prompt, color) {
+      const u = Math.min(w, h);
+      if (/눈(?!동자)|겨울|snow|winter/i.test(prompt)) {
+        for (let i = 0; i < 160; i++) circle(ctx, r() * w, r() * h, u * (0.003 + r() * 0.007), `rgba(255,255,255,${0.35 + r() * 0.6})`);
+      }
+      if (/(?<!나)비(?!밀)(\s|\s*오|가|에)|빗|rain/i.test(prompt)) {
+        ctx.strokeStyle = 'rgba(210,230,255,0.42)';
+        ctx.lineWidth = u * 0.0025;
+        for (let i = 0; i < 180; i++) {
+          const x = r() * w, y = r() * h, len = u * (0.025 + r() * 0.05);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - len * 0.25, y + len);
+          ctx.stroke();
+        }
+      }
+      if (/흩날|날리|바람|petal/i.test(prompt)) {
+        for (let i = 0; i < 46; i++) {
+          ctx.save();
+          ctx.translate(r() * w, r() * h);
+          petal(ctx, r() * 6, u * (0.018 + r() * 0.025), u * 0.012, 'notch', color);
+          ctx.restore();
+        }
+      }
+      if (/나비|butterfly/i.test(prompt)) {
+        for (let i = 0; i < 4; i++) butterfly(ctx, w * (0.15 + r() * 0.7), h * (0.18 + r() * 0.35), u * (0.035 + r() * 0.025), r() * 360, (r() - 0.5) * 1.1);
+      }
+    }
+
+    // 구도: 크게 한 송이(close) / 꽃다발(bunch) / 꽃밭(field)
+    function arrange(ctx, w, h, r, type, color, mode) {
+      const u = Math.min(w, h);
+      const tone = () => [color[0] + (r() - 0.5) * 16, color[1], color[2] + (r() - 0.5) * 12];
+
+      if (type === 'lavender') {
+        const count = mode === 'close' ? 9 : mode === 'bunch' ? 17 : 34;
+        for (let i = 0; i < count; i++) {
+          const spread = mode === 'field' ? (i + r()) / count : 0.5 + (r() - 0.5) * (mode === 'close' ? 0.4 : 0.65);
+          const s = u * (mode === 'field' ? 0.06 + (i / count) * 0.06 : 0.11 + r() * 0.05);
+          const y = h * (mode === 'field' ? 0.45 + r() * 0.3 : 0.2 + r() * 0.25);
+          lavenderStalk(ctx, w * spread, y, h * 1.05, s, color, r);
+        }
+        return;
+      }
+
+      const spots = [];
+      if (mode === 'field') {
+        for (let i = 0; i < 24; i++) {
+          const near = i / 23;
+          spots.push({ x: w * (((i * 0.618) % 1) * 1.04 - 0.02), y: h * (0.46 + near * 0.46 + (r() - 0.5) * 0.06), s: u * (0.045 + near * near * 0.1) });
+        }
+      } else {
+        const back = mode === 'close' ? 4 : 7;
+        for (let i = 0; i < back; i++) {
+          spots.push({ x: w * (0.06 + r() * 0.88), y: h * (0.3 + r() * 0.55), s: u * (0.06 + r() * 0.06) });
+        }
+        if (mode === 'bunch') {
+          spots.push({ x: w * 0.5 - u * 0.24, y: h * 0.52 + u * 0.05, s: u * 0.18 });
+          spots.push({ x: w * 0.5 + u * 0.24, y: h * 0.52 + u * 0.02, s: u * 0.17 });
+          spots.push({ x: w * (0.48 + r() * 0.04), y: h * 0.5 - u * 0.16, s: u * 0.22 });
+        } else {
+          spots.push({ x: w * (0.46 + r() * 0.08), y: h * (0.46 + r() * 0.06), s: u * (type === 'cherry' ? 0.24 : 0.31) });
+        }
+      }
+
+      if (type === 'cherry') {
+        ctx.strokeStyle = hsl([15, 30, 17]);
+        ctx.lineCap = 'round';
+        const fromLeft = r() > 0.5;
+        const startX = fromLeft ? -w * 0.05 : w * 1.05;
+        spots.forEach((p, i) => {
+          if (i % 2 && mode === 'field') return;
+          ctx.lineWidth = u * 0.012 + (i === spots.length - 1 ? u * 0.012 : 0);
+          ctx.beginPath();
+          ctx.moveTo(startX, h * (0.55 + (r() - 0.5) * 0.2));
+          ctx.quadraticCurveTo((startX + p.x) / 2, p.y + h * (r() - 0.3) * 0.2, p.x, p.y);
+          ctx.stroke();
+        });
+        spots.forEach((p) => {
+          for (let k = 0; k < 4; k++) {
+            drawBloom(ctx, type, p.x + (r() - 0.5) * p.s * 3, p.y + (r() - 0.5) * p.s * 2.4, p.s * (0.35 + r() * 0.3), tone(), r, r() * 6);
+          }
+          drawBloom(ctx, type, p.x, p.y, p.s, tone(), r, r() * 6);
+        });
+        return;
+      }
+
+      if (type === 'lotus') {
+        for (let i = 0; i < 11; i++) {
+          const x = r() * w, y = h * (0.66 + r() * 0.3), s = u * (0.08 + r() * 0.12);
+          ctx.fillStyle = hsl([140 + r() * 30, 38, 19 + r() * 13]);
+          ctx.beginPath();
+          ctx.ellipse(x, y, s, s * 0.34, 0, 0.25, Math.PI * 2);
+          ctx.lineTo(x, y);
+          ctx.fill();
+        }
+        spots.slice(mode === 'field' ? 8 : 0).forEach((p) => {
+          drawBloom(ctx, type, p.x, Math.max(p.y, h * 0.5) + p.s * 0.3, p.s * 0.92, tone(), r, 0);
+        });
+        return;
+      }
+
+      spots.forEach((p) => {
+        stem(ctx, p.x, p.y, w * 0.5 + (p.x - w * 0.5) * (mode === 'bunch' ? 0.25 : 0.9), h * 1.08, p.s, r);
+        drawBloom(ctx, type, p.x, p.y, p.s, tone(), r, (r() - 0.5) * 0.9);
+      });
+    }
+
+    function finish(ctx, w, h, r, style) {
+      const u = Math.min(w, h);
+      const wash = (mode, fill) => {
+        ctx.globalCompositeOperation = mode;
+        ctx.fillStyle = fill;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+      };
+      if (style === '픽셀 아트') {
+        pixelate(ctx, w, h);
+        return;
+      }
+      if (style === '흑백 스케치') {
+        sketch(ctx, w, h);
+        return;
+      }
+      if (style === '수채화') {
+        wash('screen', 'rgba(125,112,104,0.34)');
+        for (let i = 0; i < 70; i++) glow(ctx, r() * w, r() * h, u * (0.04 + r() * 0.14), [r() * 360, 45, 92], 0.18);
+      }
+      if (style === '3D 애니메이션') {
+        wash('saturation', 'rgba(255,0,90,0.3)');
+        wash('soft-light', 'rgba(255,255,255,0.3)');
+        glow(ctx, w * 0.25, h * 0.15, u * 0.8, [45, 100, 92], 0.3);
+      }
+
+      for (let i = 0; i < 1200; i++) {
+        ctx.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.12)';
+        ctx.fillRect(r() * w, r() * h, u * 0.004, u * 0.004);
+      }
+      const v = ctx.createRadialGradient(w / 2, h / 2, u * 0.35, w / 2, h / 2, Math.hypot(w, h) / 2);
+      v.addColorStop(0, 'rgba(0,0,0,0)');
+      v.addColorStop(1, 'rgba(0,0,0,0.4)');
+      wash('source-over', v);
+    }
+
+    // 픽셀 아트: 작게 줄였다가 각진 채로 다시 키우고 색 수를 줄임
+    function pixelate(ctx, w, h) {
+      const cell = Math.min(w, h) / 72;
+      const small = document.createElement('canvas');
+      small.width = Math.max(1, Math.round(w / cell));
+      small.height = Math.max(1, Math.round(h / cell));
+      const mini = small.getContext('2d');
+      mini.drawImage(ctx.canvas, 0, 0, small.width, small.height);
+      const image = mini.getImageData(0, 0, small.width, small.height);
+      for (let i = 0; i < image.data.length; i++) if (i % 4 !== 3) image.data[i] = Math.round(image.data[i] / 36) * 36;
+      mini.putImageData(image, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(small, 0, 0, w, h);
+      ctx.imageSmoothingEnabled = true;
+    }
+
+    // 흑백 스케치: 밝기가 바뀌는 경계를 연필선으로, 어두운 곳은 옅은 음영으로
+    function sketch(ctx, w, h) {
+      const image = ctx.getImageData(0, 0, w, h);
+      const d = image.data;
+      const gray = new Float32Array(w * h);
+      for (let i = 0; i < gray.length; i++) gray[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          const edge = Math.abs(gray[i] - gray[x < w - 1 ? i + 1 : i]) + Math.abs(gray[i] - gray[y < h - 1 ? i + w : i]);
+          const hatch = gray[i] < 120 && (x + y) % 5 === 0 ? 22 : 0;
+          const value = 244 - edge * 4 - (255 - gray[i]) * 0.2 - hatch;
+          d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = value;
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+    }
+
+    // 프롬프트에 꽃 이름이 없으면 시드에 따라 골라줌
+    function flowerOf(prompt, r) {
+      const named = Object.keys(FLOWERS).find((k) => FLOWERS[k].re.test(prompt));
+      const keys = Object.keys(FLOWERS);
+      const random = keys[Math.floor(r() * keys.length)];
+      return named || random;
+    }
+
+    function paint(canvas, item, longSide) {
+      const [rw, rh] = RATIOS[item.ratio] || RATIOS['1:1'];
+      const k = longSide / Math.max(rw, rh);
+      canvas.width = Math.round(rw * k);
+      canvas.height = Math.round(rh * k);
+      const ctx = canvas.getContext('2d');
+      const prompt = stripStyle(item.prompt);
+      const style = styleOf(item.prompt);
+      const r = makeRandom(hashText(prompt) ^ item.seed);
+      ctx.volume = style === '3D 애니메이션';
+
+      const type = flowerOf(prompt, r);
+      const moods = Object.keys(SKIES);
+      const randomMood = moods[Math.floor(r() * moods.length)];
+      const mood = (MOODS.find(([, re]) => re.test(prompt)) || [randomMood])[0];
+      const choices = FLOWERS[type].colors;
+      const ownColor = choices[Math.floor(r() * choices.length)];
+      const color = (COLORS.find(([, re]) => re.test(prompt)) || [ownColor])[0];
+      const randomMode = ['close', 'bunch', 'field'][item.seed % 3];
+      const mode = /밭|정원|들판|가득|만발|field|garden/i.test(prompt) ? 'field'
+        : /한\s*송이|접사|클로즈|close/i.test(prompt) ? 'close'
+        : /다발|부케|bouquet/i.test(prompt) ? 'bunch'
+        : randomMode;
+
+      backdrop(ctx, canvas.width, canvas.height, r, prompt, mood);
+      arrange(ctx, canvas.width, canvas.height, r, type, color, mode);
+      weather(ctx, canvas.width, canvas.height, r, prompt, color);
+      finish(ctx, canvas.width, canvas.height, r, style);
+      return type;
+    }
+
+    // ========================================
+    // 3. 예시 데이터 & 저장소
+    // ========================================
+    const SAMPLES = [
+      ['달빛 아래 피어난 하얀 장미 한 송이', '2:3', 1004],
+      ['노을 지는 들판의 해바라기 밭', '3:2', 1041],
+      ['아침 햇살에 흩날리는 벚꽃', '1:1', 1079],
+      ['비 오는 날의 파란 수국 꽃다발, 수채화 스타일', '2:3', 1111],
+      ['고요한 연못에 핀 분홍 연꽃', '1:1', 1148],
+      ['보랏빛 라벤더 꽃밭의 저녁 노을', '16:9', 1185],
+      ['어두운 배경 속 붉은 장미 꽃다발, 3D 애니메이션 스타일', '2:3', 1222],
+      ['맑은 하늘 아래 노란 튤립 정원', '1:1', 1260],
+      ['새벽 안개 속 코스모스 언덕, 수채화 스타일', '3:2', 1296],
+      ['데이지 꽃밭을 날아다니는 나비', '2:3', 1333],
+      ['네온빛 밤의 튤립, 픽셀 아트 스타일', '2:3', 1369],
+      ['눈 내리는 겨울의 붉은 장미', '1:1', 1407],
+      ['몽환적인 꿈속의 수국', '2:3', 1443],
+      ['흑백 사진으로 담은 데이지 한 송이, 흑백 스케치 스타일', '1:1', 1479],
+      ['별이 쏟아지는 밤의 코스모스', '2:3', 1518],
+      ['분홍빛 하늘과 벚꽃 가지, 수채화 스타일', '3:2', 1555],
+      ['해바라기 한 송이 클로즈업, 3D 애니메이션 스타일', '1:1', 1592],
+      ['에메랄드 숲속의 하얀 연꽃', '2:3', 1629],
+      ['보라색 튤립 꽃다발, 수채화 스타일', '1:1', 1667],
+      ['맑은 낮의 라벤더 들판', '3:2', 1703],
+      ['바람에 흩날리는 분홍 코스모스, 3D 애니메이션 스타일', '2:3', 1740],
+      ['주황빛 장미가 가득한 정원', '1:1', 1777],
+      ['달밤의 벚꽃과 나비, 픽셀 아트 스타일', '2:3', 1814],
+      ['산 위에 만발한 노란 데이지', '1:1', 1851],
+    ].map(([prompt, ratio, seed], i) => ({ id: `sample-${i}`, prompt, ratio, seed, mine: false }));
+
+    const SUGGESTIONS = ['달빛 아래 하얀 장미', '노을 속 해바라기 밭', '흩날리는 벚꽃과 나비', '비 오는 날의 파란 수국', '연못에 핀 연꽃'];
+    const STORE_KEY = 'flower-midjourney-v1';
+
+    function loadStore() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORE_KEY));
+        const items = (data.items || []).filter((x) => x && typeof x.prompt === 'string' && RATIOS[x.ratio]);
+        return { items, likes: Array.isArray(data.likes) ? data.likes : [] };
+      } catch (e) {
+        return { items: [], likes: [] };
+      }
+    }
+
+    function saveStore(data) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* 저장 불가 환경이면 그냥 넘어감 */ }
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        const box = document.createElement('textarea');
+        box.value = text;
+        document.body.appendChild(box);
+        box.select();
+        const ok = document.execCommand('copy');
+        box.remove();
+        return ok;
+      }
+    }
+
+    // server.js 로 열었을 때만 AI 그림을 쓴다. 파일로 열면 실패하고 예시 그림 모드가 된다.
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body || !body.success) throw new Error((body && body.message) || '서버와 연결하지 못했어요.');
+      return body.data;
+    }
+
+    // ========================================
+    // 4. 🎨 Design System Components
+    // ========================================
+    const ICONS = {
+      compass: 'M12 21a9 9 0 100-18 9 9 0 000 18zm3.5-12.5l-2 5-5 2 2-5 5-2z',
+      image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01',
+      heart: 'M12 20s-8-4.8-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6.2-8 11-8 11z',
+      flower: 'M12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zm0 0C9 8 9 3 12 3s3 5 0 6.500zm2.4 1.7c1.2-3 6-4.6 6.9-1.7s-4 4.6-6.9 1.7zm-.9 2.9c3.3.3 6.200 4.400 3.800 6.100s-5.500-2.200-3.800-6.100zm-3 0c1.700 3.900-1.400 7.800-3.800 6.100s.5-5.800 3.800-6.100zm-.9-2.9c-2.9 2.900-7.800 1.200-6.900-1.700s5.700-1.300 6.900 1.700z',
+      close: 'M6 6l12 12M18 6L6 18',
+      left: 'M15 5l-7 7 7 7',
+      right: 'M9 5l7 7-7 7',
+    };
+
+    function Icon({ name, filled, className = 'w-5 h-5' }) {
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={ICONS[name]} />
+        </svg>
+      );
+    }
+
+    function Button({ variant = 'secondary', size = 'md', type = 'button', className = '', children, ...props }) {
+      const variants = {
+        primary: 'bg-[#ff7aa8] text-black hover:bg-[#ff9bbe]',
+        secondary: 'bg-white/10 text-zinc-100 hover:bg-white/20',
+        ghost: 'text-zinc-400 hover:text-white hover:bg-white/10',
+      };
+      const sizes = { sm: 'text-xs px-3 py-1.5', md: 'text-sm px-4 py-2.5' };
+      return (
+        <button type={type} className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff7aa8] ${variants[variant]} ${sizes[size]} ${className}`} {...props}>
+          {children}
+        </button>
+      );
+    }
+
+    function Chips({ label, options, value, onChange }) {
+      return (
+        <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1">
+          <span className="text-xs text-zinc-500 mr-1">{label}</span>
+          {options.map((o) => (
+            <button key={o} type="button" aria-pressed={value === o} onClick={() => onChange(o)}
+              className={`rounded-full px-2.5 py-1 text-xs border focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff7aa8] ${value === o ? 'border-[#ff7aa8] text-[#ff9bbe] bg-[#ff7aa8]/10' : 'border-white/10 text-zinc-400 hover:text-white'}`}>
+              {o}
+            </button>
+          ))}
+        </div>
+      );
+    }
+
+    function Modal({ label, onClose, onPrev, onNext, children }) {
+      const box = useRef(null);
+      const actions = useRef({});
+      actions.current = { onClose, onPrev, onNext };
+
+      useEffect(() => {
+        const before = document.activeElement;
+        document.body.style.overflow = 'hidden';
+        box.current.focus();
+        const onKey = (e) => {
+          if (e.key === 'Escape') actions.current.onClose();
+          if (e.key === 'ArrowLeft') actions.current.onPrev();
+          if (e.key === 'ArrowRight') actions.current.onNext();
+          if (e.key === 'Tab') {
+            const list = [...box.current.querySelectorAll('button:not([disabled])')];
+            const first = list[0], last = list[list.length - 1];
+            if (e.shiftKey && (document.activeElement === first || document.activeElement === box.current)) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => {
+          window.removeEventListener('keydown', onKey);
+          document.body.style.overflow = '';
+          if (before && before.isConnected) before.focus({ preventScroll: true });
+        };
+      }, []);
+
+      return (
+        <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label}
+          className="fixed inset-0 z-50 bg-black/95 overflow-y-auto outline-none md:flex md:overflow-hidden">
+          {children}
+        </div>
+      );
+    }
+
+    // ========================================
+    // 5. 🧩 Common / Layout Components
+    // ========================================
+    const NAV = [
+      { path: '#/', label: '탐색', icon: 'compass' },
+      { path: '#/mine', label: '내 그림', icon: 'image' },
+      { path: '#/likes', label: '좋아요', icon: 'heart' },
+    ];
+
+    function useHashRoute() {
+      const read = () => (NAV.some((n) => n.path === location.hash) ? location.hash : '#/');
+      const [route, setRoute] = useState(read);
+      useEffect(() => {
+        const onChange = () => { setRoute(read()); window.scrollTo(0, 0); };
+        window.addEventListener('hashchange', onChange);
+        return () => window.removeEventListener('hashchange', onChange);
+      }, []);
+      return route;
+    }
+
+    function Sidebar({ route, server }) {
+      return (
+        <aside className="hidden md:flex sticky top-0 h-screen w-[76px] lg:w-52 shrink-0 flex-col border-r border-white/5 p-3">
+          <a href="#/" className="flex items-center gap-2.5 px-2 py-3 mb-4" aria-label="꽃이미지 모음 미드저니 처음으로">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-[#ff7aa8] text-black shrink-0"><Icon name="flower" className="w-6 h-6" /></span>
+            <span className="hidden lg:block leading-tight">
+              <span className="block text-[11px] text-zinc-400">꽃이미지 모음</span>
+              <span className="block text-lg font-extrabold tracking-tight">미드저니</span>
+            </span>
+          </a>
+          <nav aria-label="메뉴" className="flex flex-col gap-1">
+            {NAV.map((n) => (
+              <a key={n.path} href={n.path} aria-current={route === n.path ? 'page' : undefined} title={n.label}
+                className={`flex items-center justify-center lg:justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${route === n.path ? 'bg-white/10 text-white' : 'text-zinc-400 hover:bg-white/5 hover:text-white'}`}>
+                <Icon name={n.icon} />
+                <span className="sr-only lg:not-sr-only">{n.label}</span>
+              </a>
+            ))}
+          </nav>
+          <p className="hidden lg:block mt-auto text-[11px] leading-relaxed text-zinc-500 px-2">
+            {server
+              ? '수업용 연습 화면이에요. 새 그림은 무료 AI(Pollinations)가 그려요. 45초에 1장.'
+              : '수업용 연습 화면이에요. 그림은 AI가 아니라 코드가 키워드를 보고 그립니다.'}
+          </p>
+        </aside>
+      );
+    }
+
+    function BottomNav({ route }) {
+      return (
+        <nav aria-label="메뉴" className="md:hidden fixed bottom-0 inset-x-0 z-30 flex border-t border-white/10 bg-[#0b0b0f]/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
+          {NAV.map((n) => (
+            <a key={n.path} href={n.path} aria-current={route === n.path ? 'page' : undefined}
+              className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px] ${route === n.path ? 'text-[#ff9bbe]' : 'text-zinc-500'}`}>
+              <Icon name={n.icon} />{n.label}
+            </a>
+          ))}
+        </nav>
+      );
+    }
+
+    function PromptBar({ prompt, setPrompt, ratio, setRatio, onSubmit, inputRef, locked, error }) {
+      // 누르면 문구를 붙이고, 다시 누르면 뗀다. 커서는 문구 앞에 둔다
+      const style = styleOf(prompt);
+      const pickStyle = (name) => {
+        const next = withStyle(prompt, style === name ? '' : name);
+        const caret = stripStyle(next).length;
+        setPrompt(next);
+        setTimeout(() => { inputRef.current.focus(); inputRef.current.setSelectionRange(caret, caret); }, 0);
+      };
+
+      return (
+        <header className="sticky top-0 z-20 bg-[#0b0b0f]/90 backdrop-blur border-b border-white/5 px-3 sm:px-5 py-3">
+          <p className="md:hidden flex items-center justify-center gap-1.5 pb-2 text-sm font-extrabold">
+            <Icon name="flower" className="w-4 h-4 text-[#ff7aa8]" />꽃이미지 모음 미드저니
+          </p>
+          <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="max-w-3xl mx-auto">
+            <div className="flex items-center gap-2 rounded-full bg-white/[.07] border border-white/10 pl-4 pr-1.5 py-1.5 focus-within:border-[#ff7aa8]/70">
+              <input ref={inputRef} value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={200}
+                onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }}
+                aria-label="프롬프트" placeholder="어떤 꽃 그림을 상상하나요?" enterKeyHint="go"
+                className="flex-1 min-w-0 bg-transparent text-base sm:text-sm outline-none placeholder:text-zinc-500" />
+              <Button type="submit" variant="primary" disabled={locked || !stripStyle(prompt).trim()}>Imagine</Button>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2.5 px-1">
+              <Chips label="스타일" options={STYLES} value={style} onChange={pickStyle} />
+              <Chips label="비율" options={Object.keys(RATIOS)} value={ratio} onChange={setRatio} />
+            </div>
+            {error && <p role="alert" className="pt-2 px-1 text-sm text-[#ff9bbe]">{error}</p>}
+          </form>
+        </header>
+      );
+    }
+
+    // 화면 가까이에 온 그림만 그림
+    function Art({ item, size = 480, lazy = true, className = '' }) {
+      if (item.url) return <img src={item.url} alt={item.prompt} loading={lazy ? 'lazy' : 'eager'} className={className} />;
+      return <CanvasArt item={item} size={size} lazy={lazy} className={className} />;
+    }
+
+    function CanvasArt({ item, size, lazy, className }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        const canvas = ref.current;
+        const draw = () => paint(canvas, item, size);
+        if (!lazy) { draw(); return; }
+        const watcher = new IntersectionObserver((entries) => {
+          if (entries.some((e) => e.isIntersecting)) { draw(); watcher.disconnect(); }
+        }, { rootMargin: '400px' });
+        watcher.observe(canvas);
+        return () => watcher.disconnect();
+      }, [item.id, item.seed, size]);
+
+      return <canvas ref={ref} role="img" aria-label={item.prompt} className={className} />;
+    }
+
+    // ========================================
+    // 6. 📄 Gallery & Detail
+    // ========================================
+    function Gallery({ items, likes, onOpen, onLike }) {
+      return (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-1 sm:gap-1.5">
+          {items.map((item) => {
+            if (item.waiting !== undefined) {
+              return (
+                <article key={item.id} role="status" className="relative aspect-square overflow-hidden rounded-lg bg-white/5 grid place-items-center">
+                  <div className="absolute inset-0 shimmer" />
+                  <p className="relative px-3 text-center text-xs font-semibold leading-relaxed">AI가 그리는 중…<br /><span className="tabular-nums text-zinc-400">{item.waiting}초</span></p>
+                </article>
+              );
+            }
+            const pending = item.progress !== undefined;
+            const liked = likes.includes(item.id);
+            return (
+              <article key={item.id} className="relative aspect-square overflow-hidden rounded-lg bg-white/5 group">
+                <div className="h-full w-full" style={pending ? { filter: `blur(${(100 - item.progress) / 5}px)`, transform: 'scale(1.1)' } : undefined}>
+                  <Art item={item} className="block h-full w-full object-cover" />
+                </div>
+                {pending ? (
+                  <div className="absolute inset-0 shimmer grid place-items-center bg-black/30" role="progressbar" aria-label="그리는 중" aria-valuenow={item.progress} aria-valuemin={0} aria-valuemax={100}>
+                    <span className="rounded-full bg-black/70 px-3 py-1 text-xs font-semibold tabular-nums">{item.progress}%</span>
+                  </div>
+                ) : (
+                  <React.Fragment>
+                    <button type="button" onClick={() => onOpen(item.id)} aria-label={`크게 보기: ${item.prompt}`}
+                      className="absolute inset-0 text-left opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity bg-gradient-to-t from-black/85 via-black/10 to-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ff7aa8]">
+                      <span className="absolute bottom-0 left-0 right-10 p-2.5 text-xs leading-snug line-clamp-3">{item.prompt}</span>
+                    </button>
+                    <button type="button" onClick={() => onLike(item.id)} aria-label="좋아요" aria-pressed={liked}
+                      className={`absolute bottom-1.5 right-1.5 grid place-items-center w-8 h-8 rounded-full bg-black/50 transition-opacity focus:opacity-100 ${liked ? 'text-[#ff7aa8]' : 'text-white opacity-0 group-hover:opacity-100'}`}>
+                      <Icon name="heart" filled={liked} className="w-4 h-4" />
+                    </button>
+                  </React.Fragment>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      );
+    }
+
+    function Detail({ item, index, total, liked, ai, locked, onClose, onMove, onLike, onRemake, onReuse }) {
+      const [notice, setNotice] = useState('');
+      useEffect(() => setNotice(''), [item.id]);
+      const prev = () => index > 0 && onMove(index - 1);
+      const next = () => index >= 0 && index < total - 1 && onMove(index + 1);
+      const flower = useMemo(() => (item.url ? null : FLOWER_NAMES[paint(document.createElement('canvas'), item, 16)]), [item.id]);
+
+      const download = () => {
+        if (item.url) {
+          const link = document.createElement('a');
+          link.href = item.url;
+          link.download = `flower-${item.seed}.jpg`;
+          link.click();
+          return;
+        }
+        const canvas = document.createElement('canvas');
+        paint(canvas, item, 1600);
+        canvas.toBlob((blob) => {
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = `flower-${item.seed}.png`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        });
+      };
+
+      const round = 'absolute top-1/2 -translate-y-1/2 grid place-items-center w-10 h-10 rounded-full bg-black/60 hover:bg-black disabled:hidden';
+
+      return (
+        <Modal label="그림 상세" onClose={onClose} onPrev={prev} onNext={next}>
+          <div className="relative flex items-center justify-center min-h-[50vh] p-3 pt-14 md:p-8 md:flex-1 md:min-w-0 md:h-full" onClick={(e) => e.target === e.currentTarget && onClose()}>
+            <Art key={item.id} item={item} size={1200} lazy={false} className="block max-w-full max-h-[62vh] md:max-h-full rounded-lg" />
+            <button type="button" onClick={prev} disabled={index <= 0} aria-label="이전 그림" className={`${round} left-3`}><Icon name="left" /></button>
+            <button type="button" onClick={next} disabled={index < 0 || index >= total - 1} aria-label="다음 그림" className={`${round} right-3`}><Icon name="right" /></button>
+          </div>
+
+          <aside className="md:w-80 lg:w-96 shrink-0 md:h-full md:overflow-y-auto border-t md:border-t-0 md:border-l border-white/10 bg-[#121218] p-5 pb-10">
+            <p className="text-xs text-zinc-500 mb-2">프롬프트</p>
+            <p className="text-base leading-relaxed break-words select-text">{item.prompt}</p>
+            <dl className="mt-4 flex flex-wrap gap-2 text-xs">
+              {[item.url ? ['종류', 'AI 그림'] : ['꽃', flower], ['비율', item.ratio], ['스타일', styleOf(item.prompt) || '기본'], ['시드', item.seed]].map(([k, v]) => (
+                <div key={k} className="rounded-full bg-white/5 px-3 py-1 flex gap-1.5"><dt className="text-zinc-500">{k}</dt><dd>{v}</dd></div>
+              ))}
+            </dl>
+            {item.english && <p className="mt-4 text-xs leading-relaxed text-zinc-500 break-words">AI에 보낸 영어: {item.english}</p>}
+            <div className="mt-6 grid grid-cols-2 gap-2">
+              <Button variant="primary" className="col-span-2" disabled={locked} onClick={() => onRemake(item)}>{ai ? '같은 프롬프트로 1장 더 Imagine' : '비슷하게 4장 더 Imagine'}</Button>
+              <Button onClick={async () => setNotice((await copyText(item.prompt)) ? '복사했어요' : '복사하지 못했어요')}>프롬프트 복사</Button>
+              <Button onClick={() => onReuse(item)}>입력창에 넣기</Button>
+              <Button onClick={() => onLike(item.id)} aria-pressed={liked} className={liked ? '!text-[#ff9bbe]' : ''}><Icon name="heart" filled={liked} className="w-4 h-4" />좋아요</Button>
+              <Button onClick={download}>{item.url ? '그림 저장' : 'PNG 저장'}</Button>
+            </div>
+            <p role="status" className="mt-3 h-4 text-xs text-[#ff9bbe]">{notice}</p>
+            {index >= 0 && <p className="mt-4 text-xs text-zinc-500">{index + 1} / {total} · 방향키로 넘기고 Esc로 닫아요</p>}
+          </aside>
+
+          <button type="button" onClick={onClose} aria-label="닫기" className="fixed top-3 left-3 grid place-items-center w-10 h-10 rounded-full bg-black/60 hover:bg-black"><Icon name="close" /></button>
+        </Modal>
+      );
+    }
+
+    // ========================================
+    // 7. 🚀 App
+    // ========================================
+    function App() {
+      const route = useHashRoute();
+      const [store, setStore] = useState(loadStore);
+      const [jobs, setJobs] = useState([]);
+      const [prompt, setPrompt] = useState('');
+      const [ratio, setRatio] = useState('1:1');
+      const [openId, setOpenId] = useState(null);
+      const inputRef = useRef(null);
+
+      // server: null = 확인 중, true = AI 연결됨, false = 예시 그림 모드
+      const [server, setServer] = useState(null);
+      const [aiItems, setAiItems] = useState([]);
+      const [drawing, setDrawing] = useState(null); // AI를 기다리는 요청 { id, seconds }
+      const [error, setError] = useState('');
+
+      useEffect(() => saveStore(store), [store]);
+
+      useEffect(() => {
+        if (location.protocol === 'file:') { setServer(false); return; }
+        api('/api/gallery')
+          .then((list) => { setAiItems(list); setServer(true); })
+          .catch(() => setServer(false));
+      }, []);
+
+      const waitingId = drawing && drawing.id;
+      useEffect(() => {
+        if (!waitingId) return;
+        const timer = setInterval(() => setDrawing((d) => d && { ...d, seconds: d.seconds + 1 }), 1000);
+        return () => clearInterval(timer);
+      }, [waitingId]);
+
+      const askServer = async (text, r) => {
+        setError('');
+        setDrawing({ id: `wait-${Date.now()}`, seconds: 0 });
+        try {
+          const item = await api('/api/imagine', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: text, ratio: r }),
+          });
+          setAiItems((list) => [item, ...list]);
+        } catch (e) {
+          setError(e.message === 'Failed to fetch' ? '서버가 꺼져 있어요. node server.js 를 다시 실행해 주세요.' : e.message);
+        } finally {
+          setDrawing(null);
+        }
+      };
+
+      // 생성 흉내: 진행률을 올리고, 100%가 되면 갤러리로 옮김
+      const busy = jobs.length > 0;
+      useEffect(() => {
+        if (!busy) return;
+        const timer = setInterval(() => {
+          setJobs((list) => list.map((j) => ({ ...j, progress: Math.min(100, j.progress + 4 + Math.floor(Math.random() * 6)) })));
+        }, 180);
+        return () => clearInterval(timer);
+      }, [busy]);
+
+      useEffect(() => {
+        const done = jobs.filter((j) => j.progress >= 100);
+        if (!done.length) return;
+        const finished = done.flatMap((j) => j.items);
+        setStore((s) => ({ ...s, items: [...finished, ...s.items].slice(0, 200) }));
+        setJobs((list) => list.filter((j) => j.progress < 100));
+      }, [jobs]);
+
+      const generate = (text, r) => {
+        const clean = text.trim();
+        if (!stripStyle(clean).trim() || server === null || drawing) return;
+        if (route === '#/likes') location.hash = '#/';
+        window.scrollTo(0, 0);
+        if (server) { askServer(clean, r); return; }
+        const stamp = Date.now();
+        const base = Math.floor(Math.random() * 900000) + 100000;
+        const items = [0, 1, 2, 3].map((i) => ({
+          id: `mine-${stamp}-${i}`, prompt: clean, ratio: r, seed: base + i, mine: true,
+        }));
+        setJobs((list) => [{ id: stamp, progress: 0, items }, ...list]);
+      };
+
+      const toggleLike = (id) => setStore((s) => ({
+        ...s, likes: s.likes.includes(id) ? s.likes.filter((x) => x !== id) : [...s.likes, id],
+      }));
+
+      const finished = useMemo(() => {
+        const mine = [...aiItems, ...store.items];
+        const all = [...mine, ...SAMPLES];
+        if (route === '#/mine') return mine;
+        if (route === '#/likes') return all.filter((x) => store.likes.includes(x.id));
+        return all;
+      }, [store, route, aiItems]);
+
+      const visible = useMemo(() => {
+        const waiting = route === '#/likes' ? [] : jobs.flatMap((j) => j.items.map((x) => ({ ...x, progress: j.progress })));
+        if (drawing && route !== '#/likes') waiting.unshift({ id: drawing.id, waiting: drawing.seconds });
+        return [...waiting, ...finished];
+      }, [jobs, finished, route, drawing]);
+
+      // 좋아요 화면에서 해제해도 상세 창이 유지되도록 전체에서도 찾음
+      const openIndex = finished.findIndex((x) => x.id === openId);
+      const openItem = openId && (finished[openIndex] || [...aiItems, ...store.items, ...SAMPLES].find((x) => x.id === openId));
+
+      const empty = {
+        '#/mine': ['아직 만든 그림이 없어요', '위 입력창에 장면을 적고 Imagine을 눌러보세요.'],
+        '#/likes': ['좋아요한 그림이 없어요', '마음에 드는 그림의 하트를 눌러보세요.'],
+      }[route];
+
+      return (
+        <div className="md:flex min-h-screen">
+          <Sidebar route={route} server={server} />
+          <main className="flex-1 min-w-0 pb-20 md:pb-6">
+            <PromptBar {...{ prompt, setPrompt, ratio, setRatio, inputRef, error }} locked={server === null || !!drawing} onSubmit={() => generate(prompt, ratio)} />
+            <div className="px-1 sm:px-3 pt-3">
+              <h1 className="sr-only">꽃이미지 모음 미드저니 · {NAV.find((n) => n.path === route).label}</h1>
+              {route === '#/' && !stripStyle(prompt) && (
+                <div className="flex gap-2 overflow-x-auto px-1 pb-3 [scrollbar-width:none]">
+                  {SUGGESTIONS.map((s) => (
+                    <Button key={s} size="sm" variant="ghost" className="shrink-0 border border-white/10" onClick={() => { setPrompt(withStyle(s, styleOf(prompt))); inputRef.current.focus(); }}>{s}</Button>
+                  ))}
+                </div>
+              )}
+              <Gallery items={visible} likes={store.likes} onOpen={setOpenId} onLike={toggleLike} />
+              {!visible.length && empty && (
+                <div className="py-24 text-center">
+                  <p className="font-semibold">{empty[0]}</p>
+                  <p className="mt-1 text-sm text-zinc-500">{empty[1]}</p>
+                </div>
+              )}
+            </div>
+          </main>
+          <BottomNav route={route} />
+
+          {openItem && (
+            <Detail
+              item={openItem}
+              index={openIndex}
+              total={finished.length}
+              liked={store.likes.includes(openItem.id)}
+              ai={server}
+              locked={!!drawing}
+              onClose={() => setOpenId(null)}
+              onMove={(i) => setOpenId(finished[i].id)}
+              onLike={toggleLike}
+              onRemake={(it) => { setOpenId(null); generate(it.prompt, it.ratio); }}
+              onReuse={(it) => {
+                setOpenId(null);
+                setPrompt(it.prompt); setRatio(it.ratio);
+                setTimeout(() => inputRef.current.focus(), 0);
+              }}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ========================================
+    // 8. Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
