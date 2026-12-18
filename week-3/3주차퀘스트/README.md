@@ -1,3 +1,12 @@
+# 3주차 퀘스트
+
+| 번호 | 퀘스트 결과물 | 폴더 | 바로 보기 |
+|---|---|---|---|
+| 1 | 〈환승역의 비밀〉 영화 포스터 갤러리 | [q1-drama-posters](q1-drama-posters/README.md) | [웹에서 열기](https://doeunoffice-hue.github.io/class/week-3/3%EC%A3%BC%EC%B0%A8%ED%80%98%EC%8A%A4%ED%8A%B8/q1-drama-posters/) |
+| 2 | 골프여행 견적 스킬 golf-quote | [golf-quote](golf-quote/SKILL.md) | [손님용 견적서 예시](https://doeunoffice-hue.github.io/class/week-3/3%EC%A3%BC%EC%B0%A8%ED%80%98%EC%8A%A4%ED%8A%B8/golf-quote/assets/examples/best_quote_7pax_customer.html) |
+
+---
+
 # 스킬 사용 설명서
 
 스킬은 Claude Code에게 "이 일은 이렇게 해 줘"를 미리 적어 둔 안내서입니다. 한 번 설치하면 평소 말하듯이 부탁하면 됩니다.
@@ -7,8 +16,8 @@
 | 번호 | 스킬 | 하는 일 | 이렇게 말하세요 |
 |---|---|---|---|
 | 1 | [golf-quote](golf-quote/SKILL.md) | 핀콕골프 골프여행 견적서 만들기 | "가고시마 7명 견적 만들어줘" |
-| 2 | [single-react-dev](single-react-dev/SKILL.md) | `index.html` 파일 하나로 웹앱 만들기 | "할 일 관리 앱 만들어줘" |
-| 3 | [single-server-specialist](single-server-specialist/SKILL.md) | `server.js` 파일 하나로 서버 만들기 | "할 일 목록 API 만들어줘" |
+| 2 | [single-react-dev](../../.claude/skills/single-react-dev/SKILL.md) | `index.html` 파일 하나로 웹앱 만들기 | "할 일 관리 앱 만들어줘" |
+| 3 | [single-server-specialist](../../.claude/skills/single-server-specialist/SKILL.md) | `server.js` 파일 하나로 서버 만들기 | "할 일 목록 API 만들어줘" |
 
 ---
 
@@ -27,7 +36,7 @@ git clone https://github.com/doeunoffice-hue/class.git
 **3.** 스킬을 내 컴퓨터의 스킬 폴더로 복사합니다. (Mac 기준, 2번을 실행한 그 자리에서. ZIP으로 받았다면 폴더 이름 `class`를 `class-main`으로 바꿔 입력합니다.)
 
 ```bash
-mkdir -p ~/.claude/skills && cp -R class/.claude/skills/golf-quote class/.claude/skills/single-react-dev class/.claude/skills/single-server-specialist ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -R class/week-3/3주차퀘스트/golf-quote class/.claude/skills/single-react-dev class/.claude/skills/single-server-specialist ~/.claude/skills/
 ```
 
 **4.** 견적서 **엑셀 기능**을 쓰려면 아래도 실행합니다. (Python 3 필요)

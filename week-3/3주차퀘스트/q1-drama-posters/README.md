@@ -7,7 +7,7 @@
 
 ## 열어 보기
 
-- 웹: https://doeunoffice-hue.github.io/class/week-3/q1-drama-posters/
+- 웹: https://doeunoffice-hue.github.io/class/week-3/3%EC%A3%BC%EC%B0%A8%ED%80%98%EC%8A%A4%ED%8A%B8/q1-drama-posters/
 - 내 컴퓨터: `index.html`을 브라우저로 열기 (인터넷 필요: 글꼴을 불러와요). 폴더째로 옮겨야 그림이 보여요.
 
 ## 파일
