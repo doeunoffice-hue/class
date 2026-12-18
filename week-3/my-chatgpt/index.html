@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My ChatGPT · 오행 행운 도우미</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- 모든 CDN은 버전 고정. Babel은 7.x만 사용 -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes flip { from { opacity: 0; transform: rotateY(90deg); } to { opacity: 1; transform: none; } }
+    .rise { animation: rise .25s ease-out both; }
+    .flip { animation: flip .6s ease-out .15s both; }
+    @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -14px; } }
+    .float { animation: float 6s ease-in-out infinite; }
+    body { min-height: 100vh; background: radial-gradient(ellipse at top, #4c1d95 0%, #2e1065 45%, #12052b 100%) fixed; }
+    .stars {
+      background-image: radial-gradient(1.5px 1.5px at 20px 30px, #fde68a, transparent), radial-gradient(1px 1px at 90px 120px, #fff, transparent),
+        radial-gradient(1px 1px at 160px 60px, #ddd6fe, transparent), radial-gradient(1.5px 1.5px at 130px 180px, #fff, transparent);
+      background-size: 200px 200px;
+    }
+    @media (prefers-reduced-motion: reduce) { .rise, .flip, .float { animation: none; } }
+  </style>
+</head>
+<body class="text-slate-800">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useRef } = React;
+
+    // ========================================
+    // 🔧 상수 · 도우미 함수
+    // ========================================
+    const API_BASE_URL = '/api';
+    const BIRTH_KEY = 'my-chatgpt:birth';
+    const CHAT_KEY = 'my-chatgpt:chat';
+
+    const WELCOME = {
+      id: 0,
+      role: 'assistant',
+      type: 'text',
+      content: '어서 오세요, 반가워요 🔮\n생년월일(양력)을 알려주시면 오행을 살펴보고, 부족한 기운을 채워 줄 행운석과 숫자, 오늘의 타로카드, 컬러와 행동을 말씀드릴게요. 마음에 담아 둔 이야기가 있으시면 편하게 꺼내 보셔요.',
+    };
+
+    const CHIPS = [
+      { label: '☯️ 오행 분석', text: '내 오행을 분석해줘', section: 'element' },
+      { label: '💎 행운석·숫자', text: '내 행운석과 행운의 숫자를 알려줘', section: 'stone' },
+      { label: '🃏 타로카드', text: '오늘의 행운 타로카드를 알려줘', section: 'tarot' },
+      { label: '🎨 컬러·행동', text: '오늘의 행운 컬러와 행동을 알려줘', section: 'color' },
+    ];
+
+    const ELEMENT_STYLE = {
+      목: { hanja: '木', bar: 'bg-emerald-500' },
+      화: { hanja: '火', bar: 'bg-rose-500' },
+      토: { hanja: '土', bar: 'bg-amber-500' },
+      금: { hanja: '金', bar: 'bg-slate-400' },
+      수: { hanja: '水', bar: 'bg-blue-600' },
+    };
+
+    const BACKDROP_CARDS = [
+      ['🌙', '달', 'left-[2%] top-[6%]', '-rotate-12'],
+      ['☀️', '태양', 'left-[7%] top-[38%]', 'rotate-6'],
+      ['🌷', '여황제', 'left-[2%] bottom-[5%]', '-rotate-6'],
+      ['⭐', '별', 'right-[2%] top-[9%]', 'rotate-12'],
+      ['🎡', '운명', 'right-[7%] top-[41%]', '-rotate-6'],
+      ['🌍', '세계', 'right-[2%] bottom-[4%]', 'rotate-6'],
+    ];
+
+    const todayKST = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
+
+    function isValidBirth(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
+      const date = new Date(`${value}T00:00:00Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
+        && value >= '1900-01-01' && value <= todayKST();
+    }
+
+    // 대화에 적은 생일을 알아듣는다. 입사일 같은 다른 날짜는 생일로 보지 않는다
+    function parseBirth(text) {
+      const match = text.match(/(19\d{2}|20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?!\d)(\s*일)?/);
+      if (!match) return null;
+      const after = text.slice(match.index + match[0].length);
+      const rest = text.replace(match[0], '').replace(/[\s.,!~]/g, '');
+      const isBirth = rest === '' || /^(생년월일|생일)(은|:)?$/.test(rest)
+        || /^\s*생(?![각활기일])/.test(after)
+        || /생년월일|(내|제|나|저)의?\s*생일|태어[났난남]/.test(text);
+      const value = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+      return isBirth && isValidBirth(value) ? value : null;
+    }
+
+    function loadBirth() {
+      try {
+        const saved = localStorage.getItem(BIRTH_KEY);
+        return isValidBirth(saved) ? saved : '';
+      } catch {
+        return '';
+      }
+    }
+
+    // 새로고침해도 앞 이야기를 잊지 않도록 이 브라우저에 대화를 남긴다
+    function loadChat() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CHAT_KEY));
+        const ok = Array.isArray(saved) && saved.length > 0 && saved.every((m) =>
+          m && Number.isInteger(m.id) && (m.type === 'fortune' ? m.fortune?.pillars : typeof m.content === 'string'));
+        return ok ? saved : [WELCOME];
+      } catch {
+        return [WELCOME];
+      }
+    }
+
+    // 답이 나올 때마다 화면 위에 마법의 가루를 뿌린다. 클릭은 그대로 통과한다
+    function sprinkle(target) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.dataset.dust = '';
+      canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+      document.body.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+      const colors = ['#fbbf24', '#fde68a', '#f0abfc', '#a78bfa', '#ffffff'];
+      const box = target?.getBoundingClientRect();
+      const cx = box ? box.left + box.width / 2 : width / 2;
+      const cy = box ? Math.min(Math.max(box.top, 80), height - 160) : height / 2;
+
+      // 절반은 답 말풍선에서 터지고, 절반은 화면 위에서 내려온다
+      const dust = Array.from({ length: 220 }, (_, i) => {
+        const burst = i % 2 === 0;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1 + Math.random() * 5;
+        return {
+          x: burst ? cx + (Math.random() - 0.5) * 120 : Math.random() * width,
+          y: burst ? cy : -Math.random() * height * 0.4,
+          vx: burst ? Math.cos(angle) * speed : (Math.random() - 0.5) * 1.2,
+          vy: burst ? Math.sin(angle) * speed - 2 : 2 + Math.random() * 4,
+          size: 1.5 + Math.random() * 4.5,
+          color: colors[i % colors.length],
+          phase: Math.random() * 6,
+        };
+      });
+
+      const started = performance.now();
+      const draw = (now) => {
+        const age = (now - started) / 2600;
+        if (age >= 1) return canvas.remove();
+        ctx.clearRect(0, 0, width, height);
+        for (const p of dust) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.97;
+          p.vy = p.vy * 0.97 + 0.09;
+          const r = p.size * (0.6 + 0.4 * Math.sin(now / 90 + p.phase));
+          ctx.globalAlpha = 1 - age * age;
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); // 네 갈래 반짝이
+          ctx.moveTo(p.x, p.y - r * 1.8);
+          ctx.quadraticCurveTo(p.x, p.y, p.x + r * 1.8, p.y);
+          ctx.quadraticCurveTo(p.x, p.y, p.x, p.y + r * 1.8);
+          ctx.quadraticCurveTo(p.x, p.y, p.x - r * 1.8, p.y);
+          ctx.quadraticCurveTo(p.x, p.y, p.x, p.y - r * 1.8);
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      };
+      requestAnimationFrame(draw);
+    }
+
+    async function postJson(path, body) {
+      const offline = '서버에 연결하지 못했어요. 터미널에서 node server.js를 켜고 http://localhost:3100 으로 열어 주세요.';
+      let res;
+      try {
+        res = await fetch(API_BASE_URL + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      } catch {
+        throw new Error(offline);
+      }
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) throw new Error(json?.message || offline);
+      return json.data;
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', className = '', children, ...props }) {
+      const variants = {
+        primary: 'bg-violet-600 text-white hover:bg-violet-700 disabled:bg-violet-300',
+        secondary: 'bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 disabled:opacity-50',
+        ghost: 'text-white/90 hover:bg-white/15 disabled:opacity-40',
+      };
+      const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2.5 text-sm', lg: 'px-5 py-3 text-base' };
+      return (
+        <button
+          type="button"
+          className={`shrink-0 rounded-xl font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...props}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Bubble({ tone = 'assistant', className = '', children }) {
+      const tones = {
+        user: 'bg-violet-600 text-white rounded-br-md',
+        assistant: 'bg-amber-50 border border-amber-300 shadow-md rounded-bl-md',
+        error: 'bg-rose-50 border border-rose-200 text-rose-700 rounded-bl-md',
+      };
+      return (
+        <div className={`rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${tones[tone]} ${className}`}>
+          {children}
+        </div>
+      );
+    }
+
+    function TypingDots() {
+      return (
+        <span className="flex gap-1 py-1.5" role="status" aria-label="답변을 쓰는 중">
+          {[0, 150, 300].map((delay) => (
+            <span key={delay} className="h-2 w-2 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: `${delay}ms` }} />
+          ))}
+        </span>
+      );
+    }
+
+    // ========================================
+    // 🧩 행운 카드
+    // ========================================
+    function Section({ title, children }) {
+      return (
+        <section className="border-t border-violet-100 pt-3 first:border-t-0 first:pt-0">
+          <h3 className="mb-2 text-xs font-bold tracking-wide text-violet-600">{title}</h3>
+          {children}
+        </section>
+      );
+    }
+
+    function ElementSection({ fortune }) {
+      return (
+        <Section title="☯️ 나의 오행">
+          <div className="mb-3 grid grid-cols-3 gap-2">
+            {fortune.pillars.map((p) => (
+              <div key={p.label} className="rounded-xl bg-violet-50 py-2 text-center">
+                <p className="text-[11px] text-violet-500">{p.label}</p>
+                <p className="text-lg font-bold text-violet-900">{p.hanja}</p>
+                <p className="text-xs text-slate-500">{p.name}</p>
+              </div>
+            ))}
+          </div>
+          <ul className="space-y-1.5">
+            {Object.entries(fortune.counts).map(([name, count]) => (
+              <li key={name} className="flex items-center gap-2 text-sm">
+                <span className="w-12 shrink-0">{name} {ELEMENT_STYLE[name].hanja}</span>
+                <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <span className={`block h-full rounded-full ${ELEMENT_STYLE[name].bar}`} style={{ width: `${(count / 6) * 100}%` }} />
+                </span>
+                <span className="w-8 shrink-0 text-right text-slate-500">{count}개</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">
+            가장 적은 기운은 <b>{fortune.lacking.join('·')}</b>, 오늘은 <b className="text-violet-700">{fortune.element}({ELEMENT_STYLE[fortune.element].hanja}) 기운</b>으로 채워요. <span className="text-slate-500">{fortune.meaning}의 기운이에요.</span>
+          </p>
+          {fortune.boundary && (
+            <p className="mt-1 text-xs text-amber-700">태어난 날에 절기가 바뀌어요. 태어난 시간에 따라 월주(해가 바뀌는 날이면 년주도)가 다를 수 있어요.</p>
+          )}
+        </Section>
+      );
+    }
+
+    function StoneSection({ fortune }) {
+      return (
+        <Section title={`💎 ${fortune.element} 기운을 채우는 행운석과 숫자`}>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <p className="text-lg font-bold text-violet-900">💎 {fortune.stone}</p>
+            <div className="flex gap-2" aria-label={`행운의 숫자 ${fortune.numbers.join(', ')}`}>
+              {fortune.numbers.map((n) => (
+                <span key={n} className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-lg font-bold text-white shadow">
+                  {n}
+                </span>
+              ))}
+            </div>
+          </div>
+        </Section>
+      );
+    }
+
+    function TarotSection({ fortune }) {
+      const { card } = fortune;
+      return (
+        <Section title="🃏 오늘의 행운 타로카드">
+          <div className="flex items-center gap-4">
+            <div className="flip flex h-44 w-28 shrink-0 flex-col items-center justify-between rounded-xl border-4 border-amber-200 bg-gradient-to-b from-violet-700 to-purple-950 px-1 py-3 text-center text-amber-100 shadow-lg">
+              <span className="text-xs">No. {card.number}</span>
+              <span className="text-5xl" aria-hidden="true">{card.emoji}</span>
+              <span className="text-sm font-bold leading-tight">{card.name}</span>
+            </div>
+            <div>
+              <p className="font-bold text-violet-900">{card.name} · {card.keyword}</p>
+              <p className="mt-1 text-sm text-slate-600">{card.message}</p>
+            </div>
+          </div>
+        </Section>
+      );
+    }
+
+    function ColorSection({ fortune }) {
+      return (
+        <Section title="🎨 오늘의 컬러와 행동">
+          <div className="flex items-center gap-3">
+            <span className="h-10 w-10 shrink-0 rounded-full border border-slate-300 shadow-inner" style={{ backgroundColor: fortune.color.hex }} aria-hidden="true" />
+            <div className="text-sm">
+              <p>행운의 컬러 <b>{fortune.color.name}</b></p>
+              <p>오늘의 행동 <b>{fortune.action}</b></p>
+            </div>
+          </div>
+        </Section>
+      );
+    }
+
+    function FortuneCard({ fortune, section }) {
+      const sections = { element: ElementSection, stone: StoneSection, tarot: TarotSection, color: ColorSection };
+      const shown = section === 'all' ? Object.keys(sections) : [section];
+      return (
+        <div className="w-full space-y-3 rounded-2xl rounded-bl-md border-2 border-amber-300 bg-white p-4 shadow-lg">
+          {shown.map((key) => {
+            const Part = sections[key];
+            return <Part key={key} fortune={fortune} />;
+          })}
+          <p className="text-[11px] text-slate-400">{fortune.birth} 생(양력) · {fortune.today} 기준 · 태어난 시간을 뺀 재미용 운세예요</p>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Layout Components
+    // ========================================
+    function TarotBackdrop() {
+      return (
+        <div className="stars pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+          {BACKDROP_CARDS.map(([emoji, name, place, tilt], i) => (
+            <div
+              key={name}
+              className={`float absolute flex h-40 w-24 flex-col items-center justify-between rounded-xl border-4 border-double border-amber-300 bg-gradient-to-b from-violet-700 to-indigo-950 py-3 text-amber-100 shadow-2xl shadow-violet-500/40 xl:h-56 xl:w-36 ${place} ${tilt}`}
+              style={{ animationDelay: `${-i}s` }}
+            >
+              <span className="text-xs">✦ ✦ ✦</span>
+              <span className="text-4xl xl:text-6xl">{emoji}</span>
+              <span className="text-xs font-bold tracking-widest">{name}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function Header({ onReset, disabled }) {
+      return (
+        <header className="flex items-center gap-3 bg-gradient-to-r from-violet-700 to-purple-600 px-4 py-3 text-white">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-xl" aria-hidden="true">🔮</span>
+          <div className="flex-1">
+            <h1 className="text-lg font-bold leading-tight">My ChatGPT</h1>
+            <p className="text-xs text-violet-200">오행 · 행운석 · 타로 도우미</p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onReset} disabled={disabled}>새 대화</Button>
+        </header>
+      );
+    }
+
+    function Message({ message }) {
+      if (message.role === 'user') {
+        return (
+          <li data-role="user" className="rise flex justify-end">
+            <Bubble tone="user" className="max-w-[80%]">{message.content}</Bubble>
+          </li>
+        );
+      }
+      return (
+        <li data-role="assistant" className="rise flex items-end gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-600" aria-hidden="true">🔮</span>
+          {message.type === 'fortune'
+            ? <div className="min-w-0 flex-1 sm:max-w-md"><FortuneCard fortune={message.fortune} section={message.section} /></div>
+            : <Bubble tone={message.type === 'error' ? 'error' : 'assistant'} className="max-w-[85%]">{message.content}</Bubble>}
+        </li>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+    function ChatPage() {
+      const [messages, setMessages] = useState(loadChat);
+      const [input, setInput] = useState('');
+      const [birth, setBirth] = useState(loadBirth);
+      const [draft, setDraft] = useState(birth);
+      const [loading, setLoading] = useState(false);
+      const busy = useRef(false);
+      const nextId = useRef(Math.max(...messages.map((m) => m.id)) + 1);
+      const listRef = useRef(null);
+      const inputRef = useRef(null);
+      const dateRef = useRef(null);
+
+      useEffect(() => {
+        try {
+          const keep = messages.filter((m) => m.type !== 'error').slice(-100);
+          localStorage.setItem(CHAT_KEY, JSON.stringify(keep));
+        } catch { /* 저장 못 해도 대화는 된다 */ }
+      }, [messages]);
+
+      // 화면에 답이 그려진 뒤에 가루를 뿌린다
+      const celebrate = () => requestAnimationFrame(() => {
+        const answers = listRef.current.querySelectorAll('[data-role="assistant"]');
+        sprinkle(answers[answers.length - 1]);
+      });
+
+      // 방금 보낸 질문이 위에 오도록 스크롤 (답이 짧으면 자연히 맨 아래가 된다)
+      useEffect(() => {
+        const list = listRef.current;
+        const mine = list.querySelectorAll('[data-role="user"]');
+        const last = mine[mine.length - 1];
+        list.scrollTop = last ? last.offsetTop - 12 : 0;
+      }, [messages, loading]);
+
+      // 입력창 높이를 글 길이에 맞춘다. 비어 있을 때는 재지 않는다
+      // (첫 화면에서는 Tailwind 스타일이 늦게 붙어 높이가 작게 재진다)
+      useEffect(() => {
+        const el = inputRef.current;
+        el.style.height = '';
+        if (input) el.style.height = `${Math.min(el.scrollHeight + 2, 128)}px`;
+      }, [input]);
+
+      const add = (message) => {
+        const item = { id: nextId.current++, ...message };
+        setMessages((prev) => [...prev, item]);
+        return item;
+      };
+
+      const saveBirth = (value) => {
+        setBirth(value);
+        setDraft(value);
+        try { localStorage.setItem(BIRTH_KEY, value); } catch { /* 저장 못 해도 대화는 된다 */ }
+      };
+
+      async function ask(text, section) {
+        const content = text.trim();
+        if (!content || busy.current) return;
+
+        const typed = parseBirth(content);
+        const activeBirth = typed || birth;
+        if (typed) saveBirth(typed);
+        const question = add({ role: 'user', type: 'text', content });
+
+        const cardSection = section || (typed ? 'all' : null);
+        if (cardSection && !activeBirth) {
+          add({ role: 'assistant', type: 'text', content: '먼저 생년월일을 알려주세요. 아래 "생년월일" 칸을 채우고 "운세 보기"를 누르면 돼요.' });
+          dateRef.current.focus();
+          return;
+        }
+
+        busy.current = true;
+        setLoading(true);
+        try {
+          if (cardSection) {
+            const fortune = await postJson('/fortune', { birth: activeBirth });
+            add({ role: 'assistant', type: 'fortune', fortune, section: cardSection });
+            celebrate();
+          }
+          const history = [...messages, question]
+            .filter((m) => m.type === 'text')
+            .slice(-60)
+            .map(({ role, content }) => ({ role, content }));
+          const { reply } = await postJson('/chat', { messages: history, birth: activeBirth });
+          add({ role: 'assistant', type: 'text', content: reply });
+          celebrate();
+        } catch (err) {
+          add({ role: 'assistant', type: 'error', content: err.message });
+        } finally {
+          busy.current = false;
+          setLoading(false);
+        }
+      }
+
+      const submit = (e) => {
+        e.preventDefault();
+        if (busy.current || !input.trim()) return;
+        ask(input);
+        setInput('');
+      };
+
+      const showFortune = (e) => {
+        e.preventDefault();
+        if (!isValidBirth(draft)) {
+          add({ role: 'assistant', type: 'error', content: '생년월일을 다시 확인해 주세요. 1900년 이후부터 오늘까지만 볼 수 있어요.' });
+          return;
+        }
+        saveBirth(draft);
+        ask(`내 생년월일은 ${draft}이야. 오늘의 행운을 알려줘`, 'all');
+      };
+
+      const onKeyDown = (e) => {
+        // 한글 조합 중의 Enter는 무시해야 두 번 보내지지 않는다
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e);
+      };
+
+      return (
+        <React.Fragment>
+        <TarotBackdrop />
+        <main className="relative mx-auto flex h-screen h-[100dvh] max-w-2xl flex-col overflow-hidden border-x-2 border-amber-300/60 bg-violet-950/50 shadow-2xl shadow-violet-500/30">
+          <Header onReset={() => setMessages([WELCOME])} disabled={loading} />
+
+          <ul ref={listRef} className="relative flex-1 space-y-4 overflow-y-auto px-3 py-4 sm:px-4" role="log" aria-live="polite">
+            {messages.map((m) => <Message key={m.id} message={m} />)}
+            {loading && (
+              <li className="flex items-end gap-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-600" aria-hidden="true">🔮</span>
+                <Bubble><TypingDots /></Bubble>
+              </li>
+            )}
+          </ul>
+
+          <footer className="space-y-2 border-t border-amber-300/50 bg-violet-950 px-3 py-3 sm:px-4">
+            <form onSubmit={showFortune} noValidate className="flex items-center gap-2">
+              <label htmlFor="birth" className="shrink-0 text-sm font-semibold text-amber-200">생년월일</label>
+              <input
+                id="birth"
+                ref={dateRef}
+                type="date"
+                min="1900-01-01"
+                max={todayKST()}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                className="min-w-0 flex-1 rounded-xl border border-violet-200 bg-white px-3 py-1.5 text-sm focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+              />
+              <Button type="submit" variant="secondary" size="sm" disabled={!draft || loading}>운세 보기</Button>
+            </form>
+
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              {CHIPS.map((chip) => (
+                <Button key={chip.section} variant="secondary" size="sm" disabled={loading} onClick={() => ask(chip.text, chip.section)}>
+                  {chip.label}
+                </Button>
+              ))}
+            </div>
+
+            <form onSubmit={submit} className="flex items-end gap-2">
+              <textarea
+                ref={inputRef}
+                rows="1"
+                maxLength="1000"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="메시지를 입력하세요"
+                aria-label="메시지"
+                className="min-w-0 flex-1 resize-none rounded-xl border border-violet-200 px-4 py-2.5 text-[15px] focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-200"
+              />
+              <Button type="submit" disabled={loading || !input.trim()}>보내기</Button>
+            </form>
+          </footer>
+        </main>
+        </React.Fragment>
+      );
+    }
+
+    // ========================================
+    // 🚀 App
+    // ========================================
+    function App() {
+      return <ChatPage />;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

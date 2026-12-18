@@ -1,0 +1,6 @@
+{
+  "name": "my-chatgpt",
+  "private": true,
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20.12" }
+}
