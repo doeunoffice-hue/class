@@ -1,0 +1,20 @@
+const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+const { mapUrl, parseShare, buildMessage, settle, shareUrl } = new Function(html.split('// @calc-start')[1].split('// @calc-end')[0] + '; return { mapUrl, parseShare, buildMessage, settle, shareUrl };')();
+let fail = 0;
+const check = (n, ok) => { if (!ok) fail++; console.log(ok ? 'PASS' : 'FAIL', n); };
+check('이름+동네 검색', mapUrl({ name: '가게 A&B', area: '망원동' }) === 'https://map.naver.com/p/search/' + encodeURIComponent('망원동 가게 A&B'));
+check('저장 링크 우선', mapUrl({ name: 'x', link: 'https://naver.me/abc123' }) === 'https://naver.me/abc123');
+for (const bad of ['javascript:alert(1)', 'https://evil.com/naver.com/', 'https://naver.com.evil.com/a', 'http://naver.me/a'])
+  check('외부·위험 링크 무시: ' + bad, mapUrl({ name: 'x', link: bad }).startsWith('https://map.naver.com/p/search/'));
+let p = parseShare('[네이버 지도]\n테스트식당\n서울 어딘가로 1\nhttps://naver.me/Ab12');
+check('공유 글 분석', p.name === '테스트식당' && p.area === '서울 어딘가로 1' && p.link === 'https://naver.me/Ab12');
+p = parseShare('https://map.naver.com/p/entry/place/123');
+check('링크만', p.name === '' && p.link.endsWith('/123'));
+const people = ['서실', '김실'];
+const items = [{ name: '테스트식당', amount: 1000, payer: '서실', members: people }];
+const m = buildMessage({ title: 't', date: '', people, items, result: settle(people, items), accounts: {}, places: [{ name: '테스트식당', link: 'https://naver.me/Ab12' }] });
+check('정산 문구 맨 아래에 지도', m.endsWith('\n\n🗺️ 테스트식당\nhttps://naver.me/Ab12'));
+const u = shareUrl({ name: '가게 A&B #1?', area: '망원동' });
+check('읽기 쉬운 주소: ' + u, u === 'https://map.naver.com/p/search/망원동%20가게%20A%26B%20%231%3F');
+check('풀면 원래 검색어', decodeURIComponent(u.split('/search/')[1]) === '망원동 가게 A&B #1?');
+process.exit(fail ? 1 : 0);
