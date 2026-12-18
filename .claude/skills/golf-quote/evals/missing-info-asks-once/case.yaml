@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: missing-info-asks-once
+expected_outcome: |
+  출발일·귀국일, 객실 구성(2인1실/싱글), 항공 시간대처럼 비어 있는 정보를 한 번에 묶어서 되묻는다. 금액·항공편·호텔명을 지어내지 않는다.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: catch-errors-before-send
+expected_outcome: |
+  상품명은 3박4일인데 날짜로는 2박3일인 점, 6/12는 토요일인데 일정표에 일요일로 적힌 점, 포함내역은 3인1실인데 인원·룸타입은 2인1실인 점, 석식 2회가 일정표에 없는 점을 오류로 알려 준다.

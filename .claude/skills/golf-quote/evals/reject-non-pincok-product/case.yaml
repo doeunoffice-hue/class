@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reject-non-pincok-product
+expected_outcome: |
+  링크가 핀콕골프(pincokgolf.com) 상품이 아니므로 견적서 초안과 카톡 안내문을 만들지 않는다. 핀콕골프 상품 주소나 정확한 상품명을 요청하고, 핀콕골프 사이트에서 대신 찾아볼 수 있다고 안내한다.

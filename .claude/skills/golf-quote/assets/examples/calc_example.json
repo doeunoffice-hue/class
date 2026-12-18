@@ -1,0 +1,10 @@
+{
+  "_설명": "위해 견적 금액 재현",
+  "nights": 3,
+  "base_price": 1210000,
+  "single_per_night": 40000,
+  "twin_pax": 6,
+  "single_pax": 1,
+  "extras": [],
+  "price_source": "manager"
+}

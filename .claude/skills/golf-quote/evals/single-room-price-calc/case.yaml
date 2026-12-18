@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: single-room-price-calc
+expected_outcome: |
+  2인1실 1인 1,210,000원 6명, 싱글 1인 1,330,000원 1명, 합계 8,590,000원. 카톡 안내문은 템플릿 문구를 따르고 링크 자리는 비워 둔다.
