@@ -8,9 +8,26 @@
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    /* 음식 사진 배경: 위에서는 사진이 선명하고, 아래로 갈수록 따뜻한 색으로 번진다 */
+    body::before {
+      content: ''; position: fixed; inset: 0; z-index: -1; background-color: #5a3320;
+      background-image:
+        linear-gradient(180deg, rgba(30, 14, 6, .35) 0%, rgba(30, 14, 6, .10) 22%, rgba(120, 58, 28, .55) 55%, rgba(253, 237, 220, .92) 100%),
+        url('food-bg.jpg');
+      background-size: cover; background-position: center;
+    }
+    .photo-text { text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 16px rgba(0, 0, 0, .55); }
+  </style>
 </head>
-<body class="bg-stone-100 text-stone-800">
-  <div id="root"></div>
+<body class="text-stone-800">
+  <div id="root">
+    <!-- 계산기가 뜨면 이 안내는 사라진다. 파일 미리보기·인터넷 끊김이면 그대로 남는다 -->
+    <div style="margin:24px auto;max-width:420px;padding:20px;border-radius:16px;background:#fff;color:#292524;font:16px/1.6 sans-serif;word-break:keep-all">
+      <b>더치페이 계산기를 불러오는 중이에요.</b><br>
+      계속 이 글만 보이면 <b>Chrome이나 Safari</b>에서 열고 인터넷 연결을 확인해 주세요. 메신저나 파일 앱의 미리보기에서는 작동하지 않아요.
+    </div>
+  </div>
   <script type="text/babel">
     // ========================================
     // ⚛️ React Hooks
@@ -66,7 +83,35 @@
       return { total, share, paid, rest, bearer, transfers, problems };
     }
 
-    function buildMessage({ title, date, people, items, result, accounts }) {
+    // 네이버 도메인의 https 주소만 링크로 인정한다
+    const NAVER_LINK = /https:\/\/(?:naver\.me|(?:[a-z0-9-]+\.)*naver\.com)\/[^\s"'<>]*/i;
+
+    // 저장해 둔 링크가 있으면 그대로, 없으면 '동네 + 가게 이름'으로 네이버 지도 검색
+    function mapUrl(place) {
+      const link = (place.link || '').match(NAVER_LINK);
+      if (link) return link[0];
+      const query = [place.area, place.name].map((v) => (v || '').trim()).filter(Boolean).join(' ');
+      return `https://map.naver.com/p/search/${encodeURIComponent(query)}`;
+    }
+
+    // 네이버 지도 '공유'로 복사한 글에서 링크·가게 이름·주소를 뽑는다
+    function parseShare(text) {
+      const link = (text.match(NAVER_LINK) || [''])[0];
+      const lines = text.split(/\r?\n/)
+        .map((l) => l.replace(/\[네이버\s*지도\]/g, '').replace(NAVER_LINK, '').trim())
+        .filter(Boolean);
+      return { link, name: lines[0] || '', area: lines[1] || '' };
+    }
+
+    // 카톡 문구용: 한글은 그대로 두어 주소를 짧게 (띄어쓰기·기호만 변환)
+    const shareUrl = (place) => mapUrl(place).replace(/%E[A-D]%[89AB][0-9A-F]%[89AB][0-9A-F]/g, (code) => {
+      const char = decodeURIComponent(code);
+      return /[가-힣]/.test(char) ? char : code;
+    });
+
+    const findPlace = (places, name) => places.find((p) => p.name === name.trim());
+
+    function buildMessage({ title, date, people, items, result, accounts, places = [] }) {
       const joined = people.filter((p) => items.some((i) => i.amount && i.members.includes(p)));
       const lines = [`[${title.trim() || '모임'}] 정산`];
       if (date) lines.push(`날짜: ${date}`);
@@ -82,6 +127,10 @@
       const receivers = [...new Set(result.transfers.map((t) => t.to))];
       receivers.filter((r) => (accounts[r] || '').trim())
         .forEach((r) => lines.push(`${r} 계좌: ${accounts[r].trim()}`));
+      // 지도 링크는 정산 내용과 섞이지 않게 맨 아래에 모은다
+      const shops = [...new Set(items.filter((i) => i.amount).map((i) => findPlace(places, i.name)).filter(Boolean))];
+      if (shops.length) lines.push('');
+      shops.forEach((shop) => lines.push(`🗺️ ${shop.name}`, shareUrl(shop)));
       return lines.join('\n');
     }
     // @calc-end
@@ -105,6 +154,32 @@
       );
     }
 
+    // 🗺️ 이모지 자체가 네이버 지도 링크
+    function MapLink({ place }) {
+      const label = `${place.name} 네이버 지도 열기`;
+      return (
+        <a href={mapUrl(place)} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} style={{ textShadow: 'none' }}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xl shadow ring-1 ring-stone-200 transition hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+          🗺️
+        </a>
+      );
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (err) {
+        const box = document.createElement('textarea');
+        box.value = text;
+        document.body.appendChild(box);
+        box.select();
+        const ok = document.execCommand('copy');
+        box.remove();
+        return ok;
+      }
+    }
+
     function Input({ label, className = '', ...props }) {
       return (
         <label className={`block ${className}`}>
@@ -117,7 +192,7 @@
 
     function Card({ title, className = '', children }) {
       return (
-        <section className={`rounded-2xl bg-white p-4 shadow-sm sm:p-5 ${className}`}>
+        <section className={`rounded-2xl bg-white/90 p-4 shadow-lg backdrop-blur-sm sm:p-5 ${className}`}>
           {title && <h2 className="mb-3 text-base font-bold">{title}</h2>}
           {children}
         </section>
@@ -166,7 +241,9 @@
       );
     }
 
-    function ItemEditor({ item, index, people, onChange, onRemove }) {
+    function ItemEditor({ item, index, people, date, saved, onChange, onRemove, onSave }) {
+      const name = item.name.trim();
+      const stored = saved && (!date || saved.date === date);
       const toggle = (p) => onChange({
         members: item.members.includes(p) ? item.members.filter((m) => m !== p) : people.filter((m) => m === p || item.members.includes(m)),
       });
@@ -177,11 +254,20 @@
             <Button variant="danger" size="sm" onClick={onRemove}>삭제</Button>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <Input label="장소" value={item.name} placeholder="예: 태국음식점" onChange={(e) => onChange({ name: e.target.value })} />
+            <Input label="가게 이름" value={item.name} placeholder="간판에 적힌 상호" onChange={(e) => onChange({ name: e.target.value })} />
             <Input label="금액 (원)" inputMode="numeric" placeholder="0"
               value={item.amount ? item.amount.toLocaleString('ko-KR') : ''}
               onChange={(e) => onChange({ amount: Number(e.target.value.replace(/\D/g, '').slice(0, 10)) })} />
           </div>
+          {name && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <MapLink place={saved || { name }} />
+              <Button variant="secondary" size="sm" disabled={stored} onClick={onSave}>
+                {stored ? '★ 가게 수첩에 저장됨' : '☆ 가게 수첩에 저장'}
+              </Button>
+              {GENERIC_NAMES.includes(name) && <span className="text-xs text-amber-700">실제 상호로 바꾸면 지도에서 바로 찾아져요.</span>}
+            </div>
+          )}
           <fieldset className="mt-3">
             <legend className="mb-1 text-xs font-semibold text-stone-500">결제한 사람</legend>
             <div className="flex flex-wrap gap-2">
@@ -205,22 +291,15 @@
     // ========================================
     // 🧩 결과 영역
     // ========================================
-    function Result({ title, date, people, items, result }) {
+    function Result({ title, date, people, items, result, places }) {
       const [accounts, setAccounts] = useState({}); // 저장하지 않음: 새로고침하면 사라진다
       const [copied, setCopied] = useState('');
-      const boxRef = useRef(null);
       const ready = result.total > 0 && !result.problems.length;
       const receivers = [...new Set(result.transfers.map((t) => t.to))];
-      const message = ready ? buildMessage({ title, date, people, items, result, accounts }) : '';
+      const message = ready ? buildMessage({ title, date, people, items, result, accounts, places }) : '';
 
       const copy = async () => {
-        try {
-          await navigator.clipboard.writeText(message);
-          setCopied(message);
-        } catch (err) {
-          boxRef.current.select();
-          if (document.execCommand('copy')) setCopied(message);
-        }
+        if (await copyText(message)) setCopied(message);
       };
 
       return (
@@ -282,7 +361,7 @@
 
               <label className="mt-3 block">
                 <span className="mb-1 block text-xs font-semibold text-stone-500">카톡에 붙일 문구</span>
-                <textarea ref={boxRef} readOnly rows={Math.min(message.split('\n').length, 16)} value={message}
+                <textarea readOnly rows={Math.min(message.split('\n').length, 16)} value={message}
                   className="w-full rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm" />
               </label>
               <Button size="lg" className="mt-2 w-full" onClick={copy}>
@@ -295,25 +374,173 @@
     }
 
     // ========================================
+    // 📍 가게 수첩 (이 브라우저에 저장)
+    // ========================================
+    const STORAGE_KEY = 'dutchpay.places';
+    const GENERIC_NAMES = ['태국음식점', '베트남 음식점', '커피숍'];
+    // 처음 열 때 수첩에 들어 있는 가게 (한 번이라도 수첩을 고치면 저장된 목록을 쓴다)
+    const DEFAULT_PLACES = [
+      { id: 1, name: '타마린드 디타워점', area: '광화문', link: '', memo: '베트남 음식점 · 종로3길 17 D타워 5층', date: '2026-12-13' },
+      { id: 2, name: '팀홀튼 서울시청점', area: '', link: '', memo: '', date: '2026-12-13' },
+    ];
+
+    function loadPlaces() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) return DEFAULT_PLACES;
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? list.filter((p) => p && p.name) : [];
+      } catch (err) {
+        return DEFAULT_PLACES;
+      }
+    }
+
+    const EMPTY_PLACE = { name: '', area: '', link: '', memo: '' };
+
+    function Places({ places, onSave, onRemove, storageError }) {
+      const [form, setForm] = useState(EMPTY_PLACE); // form.id가 있으면 수정 중
+      const [keyword, setKeyword] = useState('');
+      const [copied, setCopied] = useState('');
+      const field = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+      const linkError = form.link.trim() !== '' && !NAVER_LINK.test(form.link);
+      const word = keyword.trim().toLowerCase();
+      const shown = places.filter((p) => `${p.name} ${p.area || ''} ${p.memo || ''}`.toLowerCase().includes(word));
+      const listText = ['[다시 가고 싶은 곳]',
+        ...places.map((p) => `🗺️ ${p.name}${p.memo ? ` - ${p.memo}` : ''}\n${shareUrl(p)}`)].join('\n');
+
+      const paste = (e) => {
+        const text = e.clipboardData.getData('text');
+        const shared = parseShare(text);
+        if (!shared.link || !text.trim().includes('\n')) return;
+        e.preventDefault();
+        setForm({ ...form, link: shared.link, name: form.name || shared.name, area: form.area || shared.area });
+      };
+      const submit = (e) => {
+        e.preventDefault();
+        if (!form.name.trim() || linkError) return;
+        const link = (form.link.match(NAVER_LINK) || [''])[0];
+        onSave({ ...form, name: form.name.trim(), area: form.area.trim(), memo: form.memo.trim(), link });
+        setForm(EMPTY_PLACE);
+      };
+
+      return (
+        <Card title={`📍 가게 수첩 (다시 가고 싶은 곳 ${places.length})`}>
+          <p className="mb-3 text-xs text-stone-500">🗺️를 누르면 네이버 지도가 열려요. 목록은 이 브라우저에 저장되고, 지도에서 '저장'을 누르면 네이버 지도에도 남길 수 있어요(로그인 필요).</p>
+          {storageError && <p role="alert" className="mb-3 rounded-lg bg-rose-50 p-2 text-sm text-rose-700">이 브라우저에서는 저장되지 않아요. 아래 '목록 복사하기'로 보관하세요.</p>}
+
+          {places.length > 3 && <Input aria-label="가게 찾기" placeholder="이름·동네·메모로 찾기" value={keyword} onChange={(e) => setKeyword(e.target.value)} className="mb-3" />}
+          {places.length === 0 && <p className="mb-3 text-sm text-stone-500">아직 저장한 가게가 없어요.</p>}
+          {places.length > 0 && shown.length === 0 && <p className="mb-3 text-sm text-stone-500">찾는 가게가 없어요.</p>}
+          <ul className="space-y-2">
+            {shown.map((p) => (
+              <li key={p.id} className="rounded-xl border border-stone-200 p-3">
+                <div className="flex items-center gap-2">
+                  <MapLink place={p} />
+                  <div className="min-w-0">
+                    <p className="break-words font-bold">{p.name}</p>
+                    <p className="break-words text-sm text-stone-500">{[p.area, p.memo, p.date && `방문 ${p.date}`].filter(Boolean).join(' · ')}</p>
+                  </div>
+                </div>
+                <div className="mt-1 flex justify-end gap-1">
+                  <Button variant="ghost" size="sm" aria-label={`${p.name} 수정`} onClick={() => setForm({ ...EMPTY_PLACE, ...p })}>수정</Button>
+                  <Button variant="danger" size="sm" aria-label={`${p.name} 수첩에서 삭제`}
+                    onClick={() => { if (window.confirm(`'${p.name}'을(를) 수첩에서 지울까요?`)) { onRemove(p.id); if (form.id === p.id) setForm(EMPTY_PLACE); } }}>삭제</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <form onSubmit={submit} className="mt-4 space-y-2 border-t border-stone-200 pt-4">
+            <p className="text-sm font-bold">{form.id ? '가게 정보 고치기' : '가게 직접 추가'}</p>
+            <Input label="네이버 지도 링크 (선택, 공유로 복사한 내용을 붙여 넣기)" placeholder="https://naver.me/..." value={form.link} onChange={field('link')} onPaste={paste} />
+            {linkError && <p className="text-sm text-rose-600">네이버 지도 주소(https://naver.me/ 또는 naver.com)만 넣을 수 있어요.</p>}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input label="가게 이름" value={form.name} onChange={field('name')} />
+              <Input label="동네·주소 (선택)" placeholder="예: 망원동" value={form.area} onChange={field('area')} />
+            </div>
+            <Input label="메모 (선택)" placeholder="예: 똠얌꿍이 맛있었음" value={form.memo} onChange={field('memo')} />
+            <div className="flex gap-2">
+              <Button type="submit" className="flex-1" disabled={!form.name.trim() || linkError}>{form.id ? '고친 내용 저장' : '수첩에 추가'}</Button>
+              {form.id && <Button variant="ghost" onClick={() => setForm(EMPTY_PLACE)}>취소</Button>}
+            </div>
+          </form>
+          {places.length > 0 && (
+            <Button variant="secondary" className="mt-2 w-full" onClick={async () => { if (await copyText(listText)) setCopied(listText); }}>
+              {copied === listText ? '복사했어요 ✓' : '목록 복사하기 (카톡 보관용)'}
+            </Button>
+          )}
+        </Card>
+      );
+    }
+
+    // ========================================
+    // 🍜 추억 머리말 (날짜·가게·함께한 사람은 입력값에서 가져온다)
+    // ========================================
+    function Memory({ date, people, items, book }) {
+      const used = items.filter((i) => i.amount);
+      const places = used.map((i) => i.name.trim()).filter(Boolean);
+      const joined = people.filter((p) => used.some((i) => i.members.includes(p)));
+      const [year, month, day] = date.split('-').map(Number);
+      return (
+        <div className="photo-text pb-6 pt-28 text-white sm:pt-36">
+          {date && <p className="text-sm font-semibold">{year}년 {month}월 {day}일의 기록</p>}
+          <p className="text-3xl font-extrabold leading-tight">맛있게 웃었던<br />우리의 하루</p>
+          {places.length > 0 && (
+            <ul className="my-3 space-y-2">
+              {places.map((name, index) => (
+                <li key={`${index}-${name}`} className="flex items-center gap-2 font-semibold">
+                  <MapLink place={findPlace(book, name) || { name }} />
+                  <span className="min-w-0 break-words">{name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {joined.length > 0 && <p className="break-words font-semibold">🤝 {joined.join(' · ')}, 함께해서 즐거웠어요</p>}
+        </div>
+      );
+    }
+
+    // ========================================
     // 🚀 App
     // ========================================
     const DEFAULT_PEOPLE = ['정실', '서실', '박실', '김실'];
     const DEFAULT_ATTENDEES = ['서실', '김실']; // 정실·박실은 두 곳 모두 미지불
     const DEFAULT_DATE = '2026-12-13';
     const makeDefaultItems = () => [
-      { id: 1, name: '태국음식점', amount: 178000, payer: '서실', members: [...DEFAULT_ATTENDEES] },
-      { id: 2, name: '커피숍', amount: 23000, payer: '김실', members: [...DEFAULT_ATTENDEES] },
+      { id: 1, name: '타마린드 디타워점', amount: 178000, payer: '서실', members: [...DEFAULT_ATTENDEES] },
+      { id: 2, name: '팀홀튼 서울시청점', amount: 23000, payer: '김실', members: [...DEFAULT_ATTENDEES] },
     ];
 
     function App() {
-      const [title, setTitle] = useState('태국음식점 & 커피숍 모임');
+      const [title, setTitle] = useState('타마린드 & 팀홀튼 모임');
       const [date, setDate] = useState(DEFAULT_DATE);
       const [people, setPeople] = useState(DEFAULT_PEOPLE);
       const [items, setItems] = useState(makeDefaultItems);
       const [unit, setUnit] = useState(1);
       const [version, setVersion] = useState(0);
       const nextId = useRef(3);
+      const [places, setPlaces] = useState(loadPlaces);
+      const [storageError, setStorageError] = useState(false);
+      const placesRef = useRef(null);
       const result = settle(people, items, unit);
+
+      const updatePlaces = (next) => {
+        setPlaces(next);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          setStorageError(false);
+        } catch (err) {
+          setStorageError(true);
+        }
+      };
+      // id가 있으면 그 항목을 고치고, 같은 가게(이름·동네)가 있으면 합치고, 아니면 새로 넣는다
+      const savePlace = (place) => {
+        const old = places.find((p) => (place.id ? p.id === place.id
+          : p.name === place.name && (!p.area || !place.area || p.area === place.area)));
+        if (!old) return updatePlaces([{ ...place, id: Date.now() }, ...places]);
+        const filled = place.id ? place : Object.fromEntries(Object.entries(place).filter(([, v]) => v));
+        updatePlaces(places.map((p) => (p.id === old.id ? { ...old, ...filled } : p)));
+      };
 
       const addPerson = (name) => {
         setPeople([...people, name]);
@@ -326,7 +553,7 @@
       const changeItem = (id, patch) => setItems(items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
       const addItem = () => setItems([...items, { id: nextId.current++, name: '', amount: 0, payer: '', members: [...people] }]);
       const reset = () => {
-        setTitle('태국음식점 & 커피숍 모임');
+        setTitle('타마린드 & 팀홀튼 모임');
         setDate(DEFAULT_DATE);
         setPeople(DEFAULT_PEOPLE);
         setItems(makeDefaultItems());
@@ -336,9 +563,15 @@
 
       return (
         <main className="mx-auto max-w-xl space-y-3 p-3 pb-10 sm:p-5">
-          <header className="flex items-center justify-between py-2">
-            <h1 className="text-2xl font-extrabold">더치페이 계산기</h1>
-            <Button variant="ghost" size="sm" onClick={reset}>처음 값으로</Button>
+          <header>
+            <div className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <h1 className="photo-text whitespace-nowrap text-2xl font-extrabold text-white">더치페이 계산기</h1>
+            <div className="flex gap-1">
+              <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={() => placesRef.current.scrollIntoView({ behavior: 'smooth' })}>📍 가게 수첩 {places.length}</Button>
+              <Button variant="secondary" size="sm" className="whitespace-nowrap" onClick={reset}>처음 값으로</Button>
+            </div>
+            </div>
+            <Memory date={date} people={people} items={items} book={places} />
           </header>
 
           <Card>
@@ -355,6 +588,8 @@
             <ul className="space-y-3">
               {items.map((item, index) => (
                 <ItemEditor key={item.id} item={item} index={index} people={people}
+                  date={date} saved={findPlace(places, item.name)}
+                  onSave={() => savePlace({ name: item.name.trim(), date })}
                   onChange={(patch) => changeItem(item.id, patch)}
                   onRemove={() => setItems(items.filter((i) => i.id !== item.id))} />
               ))}
@@ -371,7 +606,12 @@
             </div>
           </Card>
 
-          <Result key={version} title={title} date={date} people={people} items={items} result={result} />
+          <Result key={version} title={title} date={date} people={people} items={items} result={result} places={places} />
+
+          <div ref={placesRef}>
+            <Places places={places} storageError={storageError} onSave={savePlace}
+              onRemove={(id) => updatePlaces(places.filter((p) => p.id !== id))} />
+          </div>
         </main>
       );
     }
