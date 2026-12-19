@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-label="해가 뜬 언덕 위에 작은 집과 나무가 있는 그림">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbd38d"/>
+      <stop offset="1" stop-color="#90cdf4"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="480" fill="url(#sky)"/>
+  <circle cx="620" cy="130" r="60" fill="#fff7d6"/>
+  <path d="M0 330 Q200 250 400 320 T800 300 V480 H0 Z" fill="#68d391"/>
+  <path d="M0 380 Q250 320 500 380 T800 370 V480 H0 Z" fill="#38a169"/>
+  <g transform="translate(330 250)">
+    <rect x="0" y="60" width="120" height="90" fill="#fefcbf" stroke="#744210" stroke-width="4"/>
+    <polygon points="-15,65 60,0 135,65" fill="#e53e3e" stroke="#744210" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="48" y="100" width="24" height="50" fill="#7b341e"/>
+    <rect x="16" y="82" width="22" height="22" fill="#bee3f8" stroke="#744210" stroke-width="3"/>
+    <rect x="82" y="82" width="22" height="22" fill="#bee3f8" stroke="#744210" stroke-width="3"/>
+  </g>
+  <rect x="200" y="300" width="12" height="50" fill="#7b341e"/>
+  <circle cx="206" cy="290" r="36" fill="#2f855a"/>
+  <path d="M140 110 q10 -10 20 0 q10 -10 20 0" stroke="#2d3748" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M190 80 q8 -8 16 0 q8 -8 16 0" stroke="#2d3748" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

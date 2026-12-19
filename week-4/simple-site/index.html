@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4주차 · 첫 번째 웹사이트</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: #2d3748;
+      background: #f7fafc;
+      line-height: 1.7;
+    }
+    header {
+      background: #2b6cb0;
+      color: #fff;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    header h1 { font-size: 2rem; margin-bottom: 8px; }
+    header p { opacity: 0.9; }
+    main { max-width: 800px; margin: 0 auto; padding: 32px 20px; }
+    .hero img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .intro { margin: 28px 0; font-size: 1.05rem; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 6px; color: #2b6cb0; }
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 0.9rem;
+      color: #718096;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>4주차 · 첫 번째 웹사이트</h1>
+    <p>Vercel에 배포한 간단한 웹사이트입니다.</p>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img src="images/hero.svg" alt="해가 뜬 언덕 위에 작은 집과 나무가 있는 그림" width="800" height="480">
+    </section>
+
+    <p class="intro">
+      이 페이지는 HTML 파일 하나와 그림 한 장으로 만들었습니다.
+      만든 파일을 Vercel이라는 서비스에 올리면 누구나 주소로 볼 수 있습니다.
+    </p>
+
+    <section class="cards">
+      <div class="card">
+        <h2>1. 도구 설치</h2>
+        <p>Vercel CLI를 설치했습니다.</p>
+      </div>
+      <div class="card">
+        <h2>2. 로그인</h2>
+        <p>브라우저에서 승인하고 로그인했습니다.</p>
+      </div>
+      <div class="card">
+        <h2>3. 배포</h2>
+        <p>이 폴더를 올려서 주소를 만들었습니다.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>© 2026 · 4주차 수업 작업</footer>
+</body>
+</html>
