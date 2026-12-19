@@ -12,6 +12,42 @@ const MAX_BODY_BYTES = 20 * 1024; // 요청 본문 최대 크기
 const MAX_HISTORY = 12; // AI에 함께 보낼 최근 메시지 수
 const MAX_TEXT_LENGTH = 500; // 메시지 한 개의 최대 글자 수
 
+// 요청 횟수 제한: IP마다 10분에 20번까지. 서버 인스턴스 메모리에만 기록하는 간단한 방식입니다.
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX_REQUESTS = 20;
+const rateStore = new Map(); // IP -> 최근 요청 시각 목록
+
+// 손님이 직접 넣은 헤더로 IP를 바꿔 제한을 피하지 못하도록, Vercel이 붙이는 값을 우선 씁니다.
+function clientIp(req) {
+  const realIp = req.headers['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
+
+  // x-forwarded-for는 앞쪽 값을 손님이 조작할 수 있으니, 맨 뒤(프록시가 붙인 값)를 씁니다.
+  const forwarded = req.headers['x-forwarded-for'];
+  const parts = typeof forwarded === 'string' ? forwarded.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  return parts[parts.length - 1] || req.socket?.remoteAddress || 'unknown';
+}
+
+// true면 허용, false면 제한 초과
+function allowRequest(ip) {
+  const now = Date.now();
+  const recent = (rateStore.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX_REQUESTS) {
+    rateStore.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  rateStore.set(ip, recent);
+
+  // 기록이 너무 많이 쌓이면 오래된 IP를 지웁니다.
+  if (rateStore.size > 5000) {
+    for (const [key, times] of rateStore) {
+      if (!times.some((t) => now - t < RATE_WINDOW_MS)) rateStore.delete(key);
+    }
+  }
+  return true;
+}
+
 const SYSTEM_PROMPT = [
   "너는 '마음한편'의 AI 상담 도우미야.",
   '사용자의 감정을 먼저 알아주고, 판단하지 않는 태도로 따뜻하게 답해.',
@@ -121,6 +157,11 @@ function describeError(err) {
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     sendJson(res, 405, { error: 'NOT_ALLOWED', message: 'POST 요청만 받을 수 있어요.' });
+    return;
+  }
+
+  if (!allowRequest(clientIp(req))) {
+    sendJson(res, 429, { error: 'RATE_LIMITED', message: '요청이 너무 많아요. 10분쯤 뒤에 다시 보내 주세요.' });
     return;
   }
 
