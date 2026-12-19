@@ -99,3 +99,28 @@ vercel deploy week-4/simple-site --prod --yes
 - react-site: 새 배포 완료 (Ready), 공개 주소 https://react-site-umber-three.vercel.app/ 응답 HTTP 200
 - simple-site: 새 배포 완료 (Ready), 공개 주소 https://simple-site-mauve.vercel.app/ 응답 HTTP 200, 그림(`images/hero.svg`)도 HTTP 200
 - 파일 내용은 바뀌지 않았습니다. 재배포 후에도 주소는 같습니다.
+
+---
+
+## 2026-12-19 · 심리상담 채팅앱(마음한편) Vercel 배포
+
+**목표:** `week-3/3주차퀘스트/psychology-counseling-chat`(Node 서버 + Gemini)을 Vercel에 배포하기
+
+**week-3 원본과 달라진 점:** [`psychology-counseling-chat/`](psychology-counseling-chat/)
+
+- [`index.html`](psychology-counseling-chat/index.html): week-3 파일과 같은 내용 (복사)
+- [`api/chat.js`](psychology-counseling-chat/api/chat.js): week-3 `server.js`의 `/api/chat` 기능을 Vercel 서버 함수로 옮김
+- [`vercel.json`](psychology-counseling-chat/vercel.json): 서버 함수 최대 실행 시간 30초
+- 키는 파일에 넣지 않았습니다. Vercel 프로젝트의 환경변수 `GEMINI_API_KEY`(Secret)로만 설정했고, 값은 `class/.env`에서 옮겼으며 화면에는 출력하지 않았습니다.
+
+**명령**
+
+```bash
+vercel deploy week-4/psychology-counseling-chat --prod --yes
+```
+
+**결과**
+
+- 공개 주소: https://psychology-counseling-chat.vercel.app/
+- 상담 화면에 메시지를 보내면 AI 답변이 돌아오는 것을 브라우저에서 확인했습니다.
+- 주의: 주소를 아는 누구나 이 AI를 쓸 수 있고, 사용량은 키 주인의 Gemini 무료 한도에서 차감됩니다. 요청 횟수 제한은 아직 없습니다.
