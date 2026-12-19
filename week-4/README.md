@@ -80,3 +80,22 @@ vercel deploy week-4/react-site --prod --yes
 - 공개 주소: https://react-site-umber-three.vercel.app/
 - 브라우저에서 React 화면, 그림, "완료 체크" 버튼 동작을 확인했습니다 (1 / 3 완료로 바뀜).
 - 앞에서 만든 HTML 버전(`simple-site/`)은 그대로 두었습니다: https://simple-site-mauve.vercel.app/
+
+---
+
+## 2026-12-19 · 두 사이트 그대로 재배포
+
+**목표:** 파일을 바꾸지 않고, 현재 내용을 Vercel에 다시 배포하기
+
+**명령:**
+
+```bash
+vercel deploy week-4/react-site --prod --yes
+vercel deploy week-4/simple-site --prod --yes
+```
+
+**결과**
+
+- react-site: 새 배포 완료 (Ready), 공개 주소 https://react-site-umber-three.vercel.app/ 응답 HTTP 200
+- simple-site: 새 배포 완료 (Ready), 공개 주소 https://simple-site-mauve.vercel.app/ 응답 HTTP 200, 그림(`images/hero.svg`)도 HTTP 200
+- 파일 내용은 바뀌지 않았습니다. 재배포 후에도 주소는 같습니다.
