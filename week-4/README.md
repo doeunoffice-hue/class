@@ -27,7 +27,8 @@
    ```
 
 5. 확인: 새 zsh 세션에서 `vercel --version` → `69.5.1`
+6. 로그인: `vercel login` 실행 → 브라우저에서 승인 → 로그인 완료 (`vercel whoami`로 확인)
 
 **아직 하지 않은 것**
 
-- `vercel login` (로그인은 직접 터미널에서 진행)
+- Vercel 계정 2단계 인증(2FA) 설정 (계정 설정 화면에서 직접 진행)
