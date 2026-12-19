@@ -56,3 +56,27 @@ cd ~/Desktop/class && vercel deploy week-4/simple-site --prod --yes
 - 로그인하지 않은 상태에서 페이지와 그림 모두 HTTP 200으로 응답 (브라우저에서도 그림 표시 확인)
 - GitHub 저장소 자동 연결은 실패했습니다. 그래서 파일을 고친 뒤에는 위 명령을 다시 실행해야 새 내용이 올라갑니다.
 - 배포 설정 폴더 `simple-site/.vercel/`은 Vercel 연결 정보가 들어 있어서 커밋하지 않았습니다.
+
+---
+
+## 2026-12-19 · single-react-dev 스킬로 만든 웹사이트 배포
+
+**목표:** `single-react-dev` 스킬 방식(HTML 파일 하나 + React·Tailwind CDN)으로 그림이 있는 웹사이트를 만들고 배포하기
+
+**만든 것:** [`react-site/`](react-site/)
+
+- [`index.html`](react-site/index.html): 파일 하나에 React 18.3.1, Tailwind CSS 3.4.16, Babel 7.25.9를 CDN으로 불러와 작성 (버전 고정)
+- 그림은 별도 파일로 두지 않고 SVG 코드를 `index.html` 안에 넣었습니다.
+- 상호작용: 단계별 "완료 체크" 버튼으로 진행 수를 바꿉니다 (`useState`).
+
+**배포 명령:**
+
+```bash
+vercel deploy week-4/react-site --prod --yes
+```
+
+**결과**
+
+- 공개 주소: https://react-site-umber-three.vercel.app/
+- 브라우저에서 React 화면, 그림, "완료 체크" 버튼 동작을 확인했습니다 (1 / 3 완료로 바뀜).
+- 앞에서 만든 HTML 버전(`simple-site/`)은 그대로 두었습니다: https://simple-site-mauve.vercel.app/
