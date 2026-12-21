@@ -1,0 +1,6 @@
+# 4주차 퀘스트
+
+| 번호 | 퀘스트 결과물 | 진행 기록 | 바로 보기 |
+|---|---|---|---|
+| 1 | 가격 탐정: AirPods Max 2, MacBook Pro 16 PROLED, iPhone Duo | [q1-price-detective](q1-price-detective/README.md) | [비교표](q1-price-detective/report.html), [탐정수첩](q1-price-detective/탐정수첩.md) |
+| 2 | 나만의 조간신문: 서대문구 일보 제1호 | [q2-my-newspaper](q2-my-newspaper/README.md) | [신문 1면](q2-my-newspaper/newspaper.html), [취재노트](q2-my-newspaper/취재노트.md) |

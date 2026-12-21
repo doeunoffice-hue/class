@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서대문구 일보 제1호</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;900&display=swap">
+<style>
+  :root {
+    --paper: #f3f2ed;      /* 신문 종이 색 */
+    --desk: #cfcec8;       /* 종이 바깥 배경 */
+    --ink: #1b1a18;
+    --ink-soft: #55534d;
+    --rule: #1b1a18;
+    --hair: #a9a69c;
+    --up: #b3261e;         /* 오름 */
+    --down: #1f4e9c;       /* 내림 */
+    --headline: 208px;      /* 머리기사 글씨 크기 (편집장 요청으로 104px의 두 배) */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--desk); color: var(--ink);
+    font-family: "Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, Batang, serif;
+    font-size: 16px; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere;
+    padding: 32px 16px;
+  }
+  a { color: inherit; text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: currentColor; }
+  a:focus-visible { outline: 2px solid var(--down); outline-offset: 3px; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .sheet {
+    max-width: 1200px; margin: 0 auto; padding: 28px 40px 32px;
+    background: var(--paper); box-shadow: 0 2px 14px rgba(0,0,0,.22);
+  }
+
+  /* 제호 */
+  .dateline { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+  .nameplate { text-align: center; padding: 14px 0 18px; }
+  .nameplate h1 { font-weight: 900; font-size: 84px; line-height: 1.15; letter-spacing: .04em; margin-right: -.04em; }
+  .nameplate p { font-size: 15px; color: var(--ink-soft); }
+  .double { border-top: 4px solid var(--rule); border-bottom: 1px solid var(--rule); height: 8px; }
+
+  /* 지면 */
+  .front { display: grid; grid-template-columns: minmax(0, 1fr) 288px; }
+  .lead { padding: 22px 28px 26px 0; border-right: 1px solid var(--rule); }
+  .side { padding: 22px 0 26px 24px; display: flex; flex-direction: column; }
+
+  .banner { padding: 18px 0 20px; border-bottom: 1px solid var(--rule); }
+  .banner h2 { font-size: var(--headline); line-height: 1.04; font-weight: 900; letter-spacing: -.05em; }
+  .banner h2 a { text-decoration: none; }
+  .banner h2 a:hover { text-decoration: underline; text-decoration-thickness: 6px; }
+  .deck { margin: 16px 0 0; font-size: 26px; line-height: 1.5; font-weight: 600; }
+  figure { margin: 0 0 18px; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #fff; }
+  figcaption { font-size: 15px; padding-top: 8px; display: flex; justify-content: space-between; gap: 16px; }
+  figcaption b { font-weight: 600; }
+  figcaption span { color: var(--ink-soft); white-space: nowrap; }
+  .columns { columns: 3; column-gap: 28px; column-rule: 1px solid var(--hair); text-align: justify; word-break: normal; }
+  .columns p { text-indent: 1em; orphans: 2; widows: 2; }
+  .source { text-align: right; font-size: 14px; margin-top: 12px; }
+
+  .cold { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 20px; padding: 16px 0; border-top: 3px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .cold h3 { font-size: 22px; font-weight: 900; line-height: 1.3; }
+  .cold-temps { font-size: 30px; font-weight: 900; line-height: 1.3; color: var(--down); }
+  .cold .tip { font-size: 15px; }
+  .side section + section { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  .side h3 { font-size: 22px; font-weight: 900; line-height: 1.3; }
+  .asof { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+
+  .day { display: grid; grid-template-columns: 52px 1fr; column-gap: 14px; align-items: center; padding: 12px 0; }
+  .day + .day { border-top: 1px solid var(--hair); }
+  .day svg { width: 52px; height: 52px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .day strong { font-size: 15px; font-weight: 600; display: block; line-height: 1.4; }
+  .temps { font-size: 27px; font-weight: 900; line-height: 1.3; }
+  .day p { font-size: 14px; line-height: 1.5; }
+  .tip { font-size: 14px; line-height: 1.6; }
+
+  .quote { display: block; padding: 11px 0; text-decoration: none; border-bottom: 1px solid var(--hair); }
+  .quote:hover .name { text-decoration: underline; }
+  .quote .name { font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .quote .name small { font-size: 13px; font-weight: 400; color: var(--ink-soft); }
+  .quote .price { font-size: 25px; font-weight: 900; line-height: 1.35; display: block; }
+  .quote .diff { font-size: 15px; font-weight: 600; }
+  .up { color: var(--up); } .down { color: var(--down); }
+
+  /* 아랫단 */
+  .below { display: grid; grid-template-columns: 1fr 1fr; border-top: 3px solid var(--rule); }
+  .below article { padding: 18px 24px 22px 0; }
+  .below article + article { padding-right: 0; padding-left: 24px; border-left: 1px solid var(--hair); }
+  .below h3 { font-size: 27px; line-height: 1.32; font-weight: 900; letter-spacing: -.03em; margin-bottom: 8px; }
+  .below h3 a { text-decoration: none; } .below h3 a:hover { text-decoration: underline; }
+  .below article p { text-align: justify; word-break: normal; }
+  .below .source { text-align: left; }
+  /* 광고란: 아랫단 전체 너비 */
+  .ad { display: grid; grid-template-columns: 150px minmax(0, 1fr) 200px; gap: 24px; align-items: center; margin: 0 0 18px; border: 3px double var(--rule); padding: 16px 20px; text-decoration: none; position: relative; }
+  .ad:hover .ad-name { text-decoration: underline; text-underline-offset: 4px; }
+  .ad-label { position: absolute; top: 6px; left: 8px; font-size: 12px; line-height: 1; color: var(--ink-soft); }
+  .ad svg { width: 150px; height: 100px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ad .flag { fill: var(--up); stroke: var(--up); }
+  .ad-copy { display: flex; flex-direction: column; gap: 4px; }
+  .ad-kicker { font-size: 15px; line-height: 1.5; font-weight: 600; }
+  .ad strong { font-size: 32px; line-height: 1.25; font-weight: 900; letter-spacing: -.03em; }
+  .ad-copy p { font-size: 16px; line-height: 1.6; }
+  .ad-side { display: flex; flex-direction: column; gap: 8px; text-align: center; }
+  .ad-bar { background: var(--ink); color: var(--paper); padding: 10px 8px 9px; line-height: 1.3; }
+  .ad-name { display: block; font-size: 28px; font-weight: 900; letter-spacing: .12em; margin-right: -.12em; }
+  .ad-url { font-size: 13px; letter-spacing: .04em; }
+  .ad small { font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+
+  .fortune { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 12px 0; text-align: center; font-size: 18px; line-height: 1.6; }
+  .fortune b { font-weight: 900; margin-right: 10px; }
+  .imprint { font-size: 13px; color: var(--ink-soft); padding-top: 10px; line-height: 1.6; }
+
+  @media (max-width: 960px) {
+    .sheet { padding: 24px 24px 28px; }
+    .nameplate h1 { font-size: clamp(38px, 9.4vw, 84px); }
+    .banner h2 { font-size: clamp(56px, 16vw, var(--headline)); }
+    .front { grid-template-columns: 1fr; }
+    .lead { border-right: 0; padding-right: 0; }
+    .side { padding-left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; border-top: 1px solid var(--rule); }
+    .side section + section { margin: 0; padding: 0; border: 0; }
+    .columns { columns: 2; }
+    .ad { grid-template-columns: 120px minmax(0, 1fr); }
+    .ad svg { width: 120px; height: 80px; }
+    .ad-side { grid-column: 1 / -1; }
+  }
+  @media (max-width: 600px) {
+    body { padding: 0; }
+    .sheet { padding: 16px 18px 24px; box-shadow: none; }
+    .dateline { font-size: 13px; }
+    .dateline span:last-child { display: none; }
+    .deck { font-size: 18px; }
+    .columns { columns: 1; text-align: left; }
+    .cold { grid-template-columns: 1fr; gap: 8px; }
+    .side, .below { grid-template-columns: 1fr; }
+    .below article { padding-right: 0; }
+    .below article p { text-align: left; }
+    .below article + article { padding-left: 0; border-left: 0; border-top: 1px solid var(--hair); }
+    figcaption { flex-direction: column; gap: 0; }
+    .ad { grid-template-columns: 1fr; text-align: center; gap: 12px; }
+    .ad svg { margin: 0 auto; }
+    .ad strong { font-size: 26px; }
+  }
+  @media print {
+    body { background: none; padding: 0; }
+    .sheet { box-shadow: none; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <header>
+    <div class="dateline">
+      <span>제1호</span>
+      <span>2026년 12월 22일 화요일</span>
+      <span>값: 연희동 빵집 소금빵 반 개</span>
+    </div>
+    <div class="nameplate">
+      <h1>서대문구 일보</h1>
+      <p>연희동에서 신촌까지, 마을버스 한 정거장이면 다 읽는 신문</p>
+    </div>
+    <div class="double"></div>
+  </header>
+
+  <div class="banner">
+    <h2><a href="https://n.news.naver.com/mnews/article/003/0014397994" target="_blank" rel="noopener">20억 깎아도<br>아무도<br>안 온다</a></h2>
+    <p class="deck">비싼 집은 값을 내려도 조용한데, 10억 원 안팎 아파트에는 줄이 선다</p>
+  </div>
+
+  <div class="front">
+    <article class="lead">
+
+      <figure>
+        <img src="만평.png" alt="만평: 110억, 100억이 지워지고 90억이 적힌 가격표를 단 텅 빈 대저택과, 10억 가격표를 단 아파트 앞에 길게 늘어선 사람들">
+        <figcaption><b>“사장님, 90억이면 덤으로 회전초도 드립니다.”</b><span>오늘의 만평 · 편집부 그림</span></figcaption>
+      </figure>
+
+      <div class="columns">
+        <p>110억 원쯤 하던 집을 90억 원 아래로 내놨는데도 사겠다는 사람이 없다. 한 세무사가 유튜브 방송에서 소개한 고객 이야기다. 그는 “그런 시장이 돼 버렸다”고 했다.</p>
+        <p>이유로는 세금을 꼽았다. 내년부터 등록임대주택 세금 혜택이 줄고 보유세 부담이 커지면서, 집을 팔려는 사람이 늘 것이라는 전망이다. 집이 없는 사람에게는 내년 상반기가 기회일 수 있다고 봤다.</p>
+        <p>반대로 10억 원 안팎 아파트는 출퇴근 때문에 꼭 그 동네에 살아야 하는 사람이 많아 오히려 오를 수 있다고 했다. 보증금 4억 원이던 전세가 7억 원이 됐는데도 30분 만에 계약됐다는 사례도 들었다.</p>
+        <p>한편 본지 편집장은 90억 원을 연희동 소금빵 개수로 바꿔 보다가 조용히 계산기를 덮었다.</p>
+      </div>
+      <p class="source"><a href="https://n.news.naver.com/mnews/article/003/0014397994" target="_blank" rel="noopener">네이버 뉴스에서 원문 보기 (뉴시스)</a> · 한 세무사의 방송 발언과 사례를 전한 기사입니다</p>
+
+      <section class="cold">
+        <div>
+          <h3>주말 한파 경보(본지 판단)</h3>
+          <p class="asof">기상청 주간예보 · 서대문구 연희동</p>
+        </div>
+        <p class="cold-temps num">토 -11° / -6°<br>일 -10° / -3°</p>
+        <p class="tip">이번 주 최고기온이 8°에서 -6°까지 14도 떨어집니다. 크리스마스 다음 날부터 안산 자락길은 장갑 필수.</p>
+      </section>
+    </article>
+
+    <aside class="side">
+      <section>
+        <h3><a href="https://weather.naver.com/today/09410117" target="_blank" rel="noopener">연희동 날씨</a></h3>
+        <p class="asof">서대문구 연희동 · 12월 22일 00:11 조회</p>
+        <div class="day">
+          <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="9"/><path d="M26 5v6M26 41v6M5 26h6M41 26h6M11 11l4.5 4.5M36.5 36.5L41 41M41 11l-4.5 4.5M15.5 36.5L11 41"/></svg>
+          <div>
+            <strong>오늘 (화)</strong>
+            <span class="temps num">2° / 8°</span>
+            <p>종일 맑음<br>강수확률 오전 10%, 오후 0%</p>
+          </div>
+        </div>
+        <div class="day">
+          <svg viewBox="0 0 52 52" aria-hidden="true"><path d="M15 39h23a8.5 8.5 0 0 0 1.5-16.9A13 13 0 0 0 14.6 20 9.6 9.6 0 0 0 15 39z"/><path d="M18 33h17M22 28h14"/></svg>
+          <div>
+            <strong>내일 (수)</strong>
+            <span class="temps num">0° / 6°</span>
+            <p>구름많음<br>강수확률 오전 20%, 오후 20%</p>
+          </div>
+        </div>
+        <p class="tip">지금은 0.8°, 체감 -0.5°. 내일 오전엔 초미세먼지가 나쁨이니 마스크를 챙기세요.</p>
+      </section>
+
+      <section>
+        <h3>오늘의 시세</h3>
+        <p class="asof">12월 22일 00:11 조회<br>삼성전자는 월요일(12월 21일) 종가</p>
+        <a class="quote" href="https://m.stock.naver.com/domestic/stock/005930/total" target="_blank" rel="noopener">
+          <span class="name">삼성전자 <small>정규장 종가</small></span>
+          <span class="price num">185,600원</span>
+          <span class="diff num up">▲ 7,500 (+4.21%)</span>
+        </a>
+        <a class="quote" href="https://m.stock.naver.com/worldstock/stock/NVDA.O/total" target="_blank" rel="noopener">
+          <span class="name">엔비디아 <small>나스닥 장중</small></span>
+          <span class="price num">142.33달러</span>
+          <span class="diff num up">▲ 1.11 (+0.78%)</span>
+        </a>
+        <a class="quote" href="https://search.naver.com/search.naver?query=%EB%B9%84%ED%8A%B8%EC%BD%94%EC%9D%B8%20%EC%8B%9C%EC%84%B8" target="_blank" rel="noopener">
+          <span class="name">비트코인 <small>빗썸 00:11</small></span>
+          <span class="price num">61,314,000원</span>
+          <span class="diff num up">▲ 76,000 (+0.12%)</span>
+        </a>
+      </section>
+
+          </aside>
+  </div>
+
+  <div class="below">
+    <article>
+      <h3><a href="https://n.news.naver.com/mnews/article/014/0005622532" target="_blank" rel="noopener">도면 속 점 하나에 기둥 80개 다시 공사</a></h3>
+      <p>철근 2개를 묶으라는 표시를 1개로 읽어, GTX-A 삼성역 승강장 기둥 80개에 철근이 절반만 들어갔다. 정부 점검 결과다. 기둥은 모두 보강하고, 삼성역 무정차 통과는 내년 5~6월께로 예상된다. 보강 비용은 시공사가 낸다.</p>
+      <p class="source"><a href="https://n.news.naver.com/mnews/article/014/0005622532" target="_blank" rel="noopener">원문 보기 (파이낸셜뉴스)</a></p>
+    </article>
+    <article>
+      <h3><a href="https://n.news.naver.com/mnews/article/025/0003574233" target="_blank" rel="noopener">1기 신도시 재건축, 내년 9.9만 가구 길 열려</a></h3>
+      <p>국토교통부가 내년 특별정비구역 지정 가능 물량을 9만 9,017가구로 정했다. 처음 계획의 4.4배다. 일산이 3만 1,012가구로 가장 많다. 다만 구역 지정 뒤에도 인가와 이주, 철거가 남아 새집은 한참 뒤다.</p>
+      <p class="source"><a href="https://n.news.naver.com/mnews/article/025/0003574233" target="_blank" rel="noopener">원문 보기 (중앙일보)</a></p>
+    </article>
+  </div>
+
+  <a class="ad" href="https://pincokgolf.com/" target="_blank" rel="noopener">
+    <span class="ad-label">광고</span>
+    <svg viewBox="0 0 132 88" aria-hidden="true">
+      <circle cx="104" cy="22" r="9"/>
+      <path d="M104 5v4M104 35v4M87 22h4M117 22h4M92 10l3 3M113 31l3 3M116 10l-3 3"/>
+      <path d="M4 76c26-15 57-19 124-6"/>
+      <path d="M50 66V12"/>
+      <path class="flag" d="M50 12l26 9-26 9z"/>
+      <ellipse cx="50" cy="67" rx="7" ry="2.5"/>
+      <circle cx="80" cy="70" r="3.5"/>
+    </svg>
+    <span class="ad-copy">
+      <span class="ad-kicker">토요일 연희동 -11°, 안산 자락길도 얼어붙는 주말</span>
+      <strong>20억 깎아도 집은 그대로,<br>겨울 휴가는 지금 떠나세요</strong>
+      <p>꽁꽁 언 서대문구 말고 따뜻한 그린으로. 가고시마 · 하이난 골프여행</p>
+    </span>
+    <span class="ad-side">
+      <span class="ad-bar"><span class="ad-name">핀콕골프</span><span class="ad-url">pincokgolf.com</span></span>
+      <small>본지 편집장이 다니는 회사입니다.<br>광고료는 연희동 소금빵 한 개로 받았습니다.</small>
+    </span>
+  </a>
+
+  <p class="fortune"><b>오늘의 운세</b>안산 자락길 한 바퀴에 근심도 한 바퀴. 행운의 장소는 연희동 빵집 앞 두 번째 줄.</p>
+
+  <footer class="imprint">
+    시세와 날씨는 조회한 시각의 정보이며 계속 바뀝니다. 주식과 코인 숫자는 재미와 참고용이니, 실제 투자 결정은 증권사 앱에서 다시 확인하세요. 운세, 만평, 광고는 재미로 지었습니다. 만평은 AI 그림 키가 모두 막혀 편집부가 직접 그렸습니다.
+  </footer>
+</main>
+</body>
+</html>
