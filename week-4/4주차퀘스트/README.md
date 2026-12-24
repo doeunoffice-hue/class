@@ -4,3 +4,4 @@
 |---|---|---|---|
 | 1 | 가격 탐정: AirPods Max 2, MacBook Pro 16 PROLED, iPhone Duo | [q1-price-detective](q1-price-detective/README.md) | [비교표](q1-price-detective/report.html), [탐정수첩](q1-price-detective/탐정수첩.md) |
 | 2 | 나만의 조간신문: 서대문구 일보 제1호 | [q2-my-newspaper](q2-my-newspaper/README.md) | [신문 1면](q2-my-newspaper/newspaper.html), [취재노트](q2-my-newspaper/취재노트.md) |
+| – | 신사 맛집 리스트: 인스타그램 글 20개에서 찾은 79곳 | [맛집리스트](맛집리스트/README.md) | [맛집 차림표](맛집리스트/index.html) |
