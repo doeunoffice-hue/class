@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>카드뉴스: 연말정산에서 놓치기 쉬운 것 3가지</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=block">
+<style>
+  :root { --cream:#F6EDDC; --paper:#FFF9EF; --ink:#3B2A1E; --soft:#7A6250; --accent:#C8643B; --gold:#E3B04B; --line:#E4D3B6; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#d9cdb8; font-family:Pretendard, 'Apple SD Gothic Neo', sans-serif; color:var(--ink);
+         padding:40px; }
+  .card + .card { margin-top:40px; }
+  .card { width:1080px; height:1350px; position:relative; overflow:hidden; background:var(--cream);
+          word-break:keep-all; padding:120px 110px; }
+  .card p { margin:0; }
+  .dots { position:absolute; left:110px; bottom:96px; display:flex; gap:16px; }
+  .dots i { width:16px; height:16px; border-radius:50%; background:var(--line); }
+  .dots i.on { width:52px; border-radius:8px; background:var(--accent); }
+
+  /* 1장 */
+  .cover { background:linear-gradient(to bottom, rgba(246,237,220,.55) 0%, rgba(246,237,220,.35) 45%, rgba(246,237,220,0) 62%), url(cover-bg.png) center/cover no-repeat; padding-top:130px; }
+  .cover-text { position:relative; }
+  .pill { display:inline-block; font-size:40px; font-weight:700; color:var(--accent);
+          border:4px solid var(--accent); border-radius:60px; padding:12px 36px; background:rgba(255,249,239,.85); }
+  .cover h1 { font-family:'Gowun Batang', serif; font-weight:700; font-size:112px; line-height:1.28;
+              letter-spacing:-2px; margin-top:56px; max-width:860px; }
+  .lead { display:inline-block; font-size:46px; font-weight:600; color:var(--ink); margin-top:40px; line-height:1.5;
+          background:rgba(255,249,239,.92); padding:12px 30px; border-radius:18px; }
+  .swipe { position:absolute; right:110px; top:1200px; font-size:36px; font-weight:700; color:var(--ink);
+           background:rgba(255,249,239,.92); padding:14px 30px; border-radius:40px; }
+
+  /* 2~4장 */
+  .point { background:var(--paper); }
+  .point::after { content:''; position:absolute; right:-140px; bottom:-140px; width:520px; height:520px;
+                  border-radius:50%; background:var(--cream); }
+  .num { font-family:'Gowun Batang', serif; font-size:200px; line-height:1; color:var(--accent); font-weight:700; }
+  .kicker { font-size:40px; font-weight:700; color:var(--soft); margin-top:36px; letter-spacing:2px; }
+  .point h2 { font-size:96px; font-weight:800; line-height:1.25; letter-spacing:-2px; margin-top:22px; }
+  .point hr { border:0; height:8px; width:120px; background:var(--gold); border-radius:4px; margin:56px 0 52px; }
+  .body { font-size:52px; font-weight:500; line-height:1.6; position:relative; z-index:1; }
+  .body p + p { margin-top:28px; color:var(--soft); }
+
+  /* 5장 */
+  .last { background:var(--cream); padding-top:200px; }
+  .last h2 { font-family:'Gowun Batang', serif; font-size:96px; font-weight:700; line-height:1.3; letter-spacing:-2px; }
+  .last .body { margin-top:56px; color:var(--soft); }
+  .save { display:inline-flex; align-items:center; gap:26px; margin-top:80px; font-size:64px; font-weight:800;
+          color:var(--paper); background:var(--accent); padding:30px 60px; border-radius:90px; }
+  .bm { width:40px; height:54px; background:var(--paper); clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%); }
+  .note { position:absolute; left:110px; right:110px; bottom:150px; font-size:34px; font-weight:500; color:var(--soft); line-height:1.5; }
+  .sprig { position:absolute; right:100px; bottom:250px; width:180px; height:180px; border-radius:50%;
+           background:radial-gradient(circle at 35% 35%, var(--gold) 0 28%, transparent 29%),
+                      radial-gradient(circle at 70% 55%, #D98A5C 0 18%, transparent 19%),
+                      radial-gradient(circle at 40% 75%, var(--gold) 0 14%, transparent 15%); opacity:.75; }
+</style>
+</head>
+<body>
+
+<section class="card cover" id="card1">
+  <div class="cover-text">
+    <span class="pill">2026 연말정산</span>
+    <h1>13월의 월급,<br>이 3가지 놓치면<br>그냥 사라져요</h1>
+    <div class="lead"><p>직장인이 자주 빠뜨리는 공제만 골랐어요</p></div>
+  </div>
+  <div class="swipe">옆으로 넘겨 보세요 →</div>
+</section>
+
+<section class="card point" id="card2">
+  <div class="num">01</div>
+  <div class="kicker">놓치기 쉬운 것</div>
+  <h2>따로 사는 부모님도<br>공제돼요</h2>
+  <hr>
+  <div class="body"><p>같이 살지 않아도 실제로 부양하는 만 60세 이상 부모님이면 한 분당 150만&nbsp;원 기본공제를 받아요.</p><p>월급만 받으시면 1년 총급여 500만&nbsp;원까지는 괜찮아요.</p></div>
+  <div class="dots"><i class=""></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+</section>
+
+<section class="card point" id="card3">
+  <div class="num">02</div>
+  <div class="kicker">놓치기 쉬운 것</div>
+  <h2>알바하는 대학생<br>자녀 등록금</h2>
+  <hr>
+  <div class="body"><p>올해부터는 자녀가 아르바이트로 돈을 벌어도 부모가 등록금 공제를 받아요.</p><p>한 명당 900만&nbsp;원까지 15%를 돌려받아요.</p></div>
+  <div class="dots"><i class=""></i><i class=""></i><i class="on"></i><i class=""></i><i class=""></i></div>
+</section>
+
+<section class="card point" id="card4">
+  <div class="num">03</div>
+  <div class="kicker">놓치기 쉬운 것</div>
+  <h2>주말부부는<br>월세를 각자 공제</h2>
+  <hr>
+  <div class="body"><p>주소지가 다른 무주택 맞벌이 부부라면 올해부터 둘 다 월세 세액공제를 받아요.</p><p>부부 합쳐 1년 1,000만&nbsp;원까지, 총급여 8,000만&nbsp;원 이하가 대상이에요.</p></div>
+  <div class="dots"><i class=""></i><i class=""></i><i class=""></i><i class="on"></i><i class=""></i></div>
+</section>
+
+<section class="card last" id="card5">
+  <div class="sprig"></div>
+  <h2>부모님, 등록금, 월세.<br>세 가지만 다시 보기</h2>
+  <div class="body"><p>1월 15일 간소화 서비스가 열리면 하나씩 확인해 보세요.</p></div>
+  <div class="save"><span class="bm"></span>저장해 두세요</div>
+  <div class="note">내 상황에 맞는지는 국세청 ☎126에서 한 번 더 확인하세요</div>
+  <div class="dots"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="on"></i></div>
+</section>
+</body>
+</html>
