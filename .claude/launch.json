@@ -35,6 +35,14 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["week-3/3주차퀘스트/psychology-counseling-chat/server.js"],
       "port": 3400
+    },
+    {
+      "name": "yeonhui-weather",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "week-4/4주차퀘스트/weather-app/server.js"
+      ],
+      "port": 3600
     }
   ]
 }

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연희동 오늘 뭐 입지?</title>
+<style>
+  :root { --navy: #1f2740; --soft: #5b6480; --line: #d5dce9; --bg: #e9eff8; --zip: #f2b632; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--navy); font-family: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; line-height: 1.5; word-break: keep-all; }
+  main { max-width: 460px; margin: 0 auto; padding: 20px 20px calc(28px + env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h1 { font-size: 18px; font-weight: 700; }
+  .muted { color: var(--soft); font-size: 14px; }
+  figure { margin: 14px 0 18px; }
+  figure img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 28px; background: var(--line); }
+  .now { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .temp { font-size: 68px; font-weight: 800; line-height: 1; letter-spacing: -3px; font-variant-numeric: tabular-nums; }
+  .side { text-align: right; font-variant-numeric: tabular-nums; }
+  .side strong { display: block; font-size: 18px; }
+  .wear { margin: 22px 0; padding: 20px; border-radius: 22px; background: var(--navy); color: #fff; }
+  .wear h2 { font-size: 15px; font-weight: 600; color: var(--zip); }
+  .wear p { margin-top: 4px; font-size: 23px; font-weight: 700; line-height: 1.35; }
+  .wear .rain { margin-top: 14px; padding-top: 14px; border-top: 2px dashed #56617f; font-size: 16px; font-weight: 500; }
+  h2.sub { font-size: 15px; margin-bottom: 8px; }
+  .hours { display: flex; list-style: none; padding: 0 0 8px; gap: 8px; overflow-x: auto; }
+  .hours li { flex: 0 0 66px; padding: 10px 4px; border-radius: 16px; background: #fff; text-align: center; font-size: 13px; }
+  .hours b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  footer { margin-top: 18px; font-size: 13px; color: var(--soft); }
+  button { margin-top: 14px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--navy); color: #fff; font: inherit; font-weight: 700; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>서대문구 연희동</h1><span class="muted" id="time"></span></header>
+  <p id="status" role="status" style="padding:80px 0;text-align:center">날씨를 불러오는 중이에요</p>
+  <div id="error" role="alert" style="padding:80px 0;text-align:center" hidden>
+    <p id="message"></p><button type="button" id="retry">다시 불러오기</button>
+  </div>
+  <div id="content" hidden>
+    <figure><img id="character" width="600" height="600" alt=""></figure>
+    <section class="now" aria-label="지금 날씨">
+      <p class="temp" id="temp"></p>
+      <div class="side"><strong id="label"></strong><span id="range"></span><br><span class="muted" id="feels"></span></div>
+    </section>
+    <section class="wear"><h2>오늘 뭐 입지?</h2><p id="wear"></p><p class="rain" id="umbrella"></p></section>
+    <section><h2 class="sub">앞으로 24시간</h2><ul class="hours" id="hours" tabindex="0" aria-label="3시간 간격 예보"></ul></section>
+    <footer id="source"></footer>
+  </div>
+</main>
+<script>
+  const LABEL = { sunny: '맑음', partly: '구름 조금', cloudy: '흐림', fog: '안개', rain: '비', snow: '눈' };
+  const ALT = { sunny: '햇볕 아래 있는 네이비 롱패딩 캐릭터', rain: '우산을 든 네이비 롱패딩 캐릭터', snow: '눈밭에 선 네이비 롱패딩 캐릭터' };
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => ['status', 'error', 'content'].forEach((name) => { $(name).hidden = name !== id; });
+
+  function render(d) {
+    // 그림은 3장뿐이라 비와 눈이 아니면 모두 맑음 그림을 쓴다
+    const picture = d.code === 'rain' || d.code === 'snow' ? d.code : 'sunny';
+    $('character').src = `images/${picture}.svg`;
+    $('character').alt = ALT[picture];
+    $('time').textContent = `${d.observedAt} 기준`;
+    $('temp').textContent = `${d.temp}°`;
+    $('label').textContent = LABEL[d.code];
+    $('range').textContent = `최고 ${d.hi}° / 최저 ${d.lo}°`;
+    $('feels').textContent = `체감 ${d.feels}°`;
+    $('wear').textContent = d.wear.line;
+    $('umbrella').textContent = d.umbrella.line;
+    $('hours').replaceChildren(...d.hourly.map((h) => {
+      const li = document.createElement('li');
+      const temp = document.createElement('b');
+      temp.textContent = `${h.temp}°`;
+      li.append(`${h.hour}시`, temp, h.pop >= 30 ? `${LABEL[h.code]} ${h.pop}%` : LABEL[h.code]);
+      return li;
+    }));
+    $('source').textContent = d.wholeDay
+      ? '날씨: OpenWeather, 오늘 최고·최저: Open-Meteo'
+      : '날씨: OpenWeather (최고·최저는 오늘 남은 시간 기준)';
+    show('content');
+  }
+
+  async function load() {
+    try {
+      const res = await fetch('api/weather');
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.success) throw new Error(body?.message);
+      render(body.data);
+    } catch (err) {
+      $('message').textContent = err instanceof TypeError || !err.message ? '날씨 서버에 연결할 수 없어요' : err.message;
+      show('error');
+    }
+  }
+  $('retry').addEventListener('click', () => { show('status'); load(); });
+  load();
+  setInterval(load, 10 * 60 * 1000);
+</script>
+</body>
+</html>
