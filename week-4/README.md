@@ -138,6 +138,6 @@ vercel deploy week-4/psychology-counseling-chat --prod --yes
 
 ## 2026-12-25 · 날씨앱 업그레이드 (연희동 오늘 뭐 입지?)
 
-- 결과물: [진행 기록](4주차퀘스트/weather-app/README.md), [내옷장.md](4주차퀘스트/weather-app/내옷장.md)
+- 결과물: [진행 기록](4주차퀘스트/q6-weather-share/README.md), [내옷장.md](4주차퀘스트/q6-weather-share/내옷장.md)
 - 연희동 날씨, 내 옷장 추천, 우산 안내, 롱패딩 캐릭터 3장을 넣었습니다. 날씨 키는 서버에서만 씁니다.
 - Vercel 공개 주소: https://yeonhui-weather.vercel.app/ (프로젝트 `yeonhui-weather`). 배포된 화면, 서버 응답, 그림에 키가 없는 것을 검사했습니다.

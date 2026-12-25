@@ -10,10 +10,19 @@
 - **오늘 뭐 입지?:** [내옷장.md](내옷장.md)를 읽고 지금 기온에 맞는 옷을 한 줄로 추천합니다. 비나 눈이 오거나 강수확률이 50% 이상이면 우산을 챙기라고 합니다.
 - **날씨 캐릭터:** 내 네이비 롱패딩 사진을 보고 그린 그림 3장입니다. [맑음](images/sunny.svg), [비](images/rain.svg), [눈](images/snow.svg). 흐림과 안개에는 맑음 그림이 나옵니다.
 
+## 캡처
+
+- [앱 화면](screenshots/01-앱화면.png)
+- [에이전트와의 대화](screenshots/02-대화.png)
+
+## 키 검사
+
+2026-12-25에 배포 주소를 브라우저로 열어 페이지 소스, 네트워크 기록, 날씨 응답을 확인했습니다. 날씨 API 키는 보이지 않았습니다. Vercel에는 날씨 키만 넣었습니다.
+
 ## 실행
 
 ```bash
-node week-4/4주차퀘스트/weather-app/server.js
+node week-4/4주차퀘스트/q6-weather-share/server.js
 ```
 
 브라우저에서 http://localhost:3600 을 엽니다. 서버가 있어야 하므로 index.html만 열면 날씨가 나오지 않습니다.
@@ -21,7 +30,7 @@ node week-4/4주차퀘스트/weather-app/server.js
 ## 다시 배포
 
 ```bash
-cd ~/Desktop/class/week-4/4주차퀘스트/weather-app && vercel deploy --prod --yes
+cd ~/Desktop/class/week-4/4주차퀘스트/q6-weather-share && vercel deploy --prod --yes
 ```
 
 `내옷장.md`를 고치면 다시 배포해야 공개 주소에도 반영됩니다. 날씨 키는 Vercel 환경변수 `OPENWEATHER_API_KEY`(Secret)에 들어 있습니다.

@@ -40,7 +40,7 @@
       "name": "yeonhui-weather",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "week-4/4주차퀘스트/weather-app/server.js"
+        "week-4/4주차퀘스트/q6-weather-share/server.js"
       ],
       "port": 3600
     }
