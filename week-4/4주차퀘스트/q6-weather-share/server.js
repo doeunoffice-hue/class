@@ -28,7 +28,7 @@ function parseCloset(markdown) {
   return markdown.split('\n').flatMap((line) => {
     const m = line.match(/^\s*[-*]\s*([^:：]+)[:：]\s*(.+)$/);
     const range = m && parseRange(m[2]);
-    return range ? [{ name: m[1].trim(), from: range[0], to: range[1] }] : [];
+    return range ? [{ name: m[1].trim(), from: range[0], to: range[1], dryOnly: /비·눈 피하기/.test(m[2]) }] : [];
   }).sort((a, b) => a.from - b.from);
 }
 
@@ -39,10 +39,25 @@ const hasBatchim = (word) => {
 const eul = (word) => word + (hasBatchim(word) ? '을' : '를');
 const eun = (word) => word + (hasBatchim(word) ? '은' : '는');
 
-function pickClothes(closet, temp, day = '오늘') {
+// 옷 이름에 든 낱말로 캐릭터가 입을 그림(images/looks/날씨-옷.svg)을 고른다
+const LOOKS = [['패딩', 'padding'], ['양털', 'fleece'], ['가죽', 'leather'], ['코트', 'coat'], ['후드', 'hoodie'], ['반팔', 'tee']];
+const lookOf = (name = '') => (LOOKS.find(([word]) => name.includes(word)) || [])[1] || null;
+
+// wet: 비나 눈이 오는 날, worn: 앞날에 추천한 옷 이름들
+function pickClothes(closet, temp, day = '오늘', wet = false, worn = []) {
   if (!closet.length) return { names: [], line: '내옷장.md에 옷을 적으면 여기서 골라 드려요.' };
-  const hit = closet.find((c) => temp >= c.from && temp < c.to);
-  if (hit) return { names: [hit.name], line: `${eun(day)} ${eul(hit.name)} 입으세요.` };
+  const matches = closet.filter((c) => temp >= c.from && temp < c.to);
+  const dry = matches.filter((c) => !c.dryOnly);
+  const usable = wet && dry.length ? dry : matches;
+  if (usable.length) {
+    const count = (c) => worn.filter((name) => name === c.name).length;
+    const [best, other] = [...usable].sort((x, y) => count(x) - count(y)); // 같으면 더 따뜻한 옷
+    return {
+      names: [best.name],
+      line: `${eun(day)} ${eul(best.name)} 입으세요.`,
+      other: other ? `${other.name}도 잘 맞아요.` : '',
+    };
+  }
   // 옷장에 딱 맞는 옷이 없는 기온 (예: 18~23도)
   const cooler = closet.filter((c) => c.to <= temp).at(-1);
   const warmer = closet.find((c) => c.from > temp);
@@ -51,6 +66,19 @@ function pickClothes(closet, temp, day = '오늘') {
   }
   const nearest = cooler || warmer;
   return { names: [nearest.name], line: `옷장에서 가장 가까운 ${eul(nearest.name)} 입으세요.` };
+}
+
+const isWet = (d) => d.code === 'rain' || d.code === 'snow' || d.pop >= 50;
+
+// 날짜 순서대로 고르면서, 앞날에 입은 옷은 뒤로 미룬다
+function dress(closet, days) {
+  const worn = [];
+  return days.map((d, i) => {
+    const name = i === 0 ? '오늘' : i === 1 ? '내일' : `${Number(d.date.slice(8))}일`;
+    const wear = pickClothes(closet, d.temp, name, isWet(d), worn);
+    worn.push(...wear.names);
+    return { ...d, wear: { ...wear, look: lookOf(wear.names[0]) }, umbrella: umbrella(d.code, d.pop, d.isToday) };
+  });
 }
 
 function umbrella(code, pop, isNow = true) {
@@ -160,10 +188,12 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
-  '/images/sunny.svg': ['images/sunny.svg', 'image/svg+xml'],
-  '/images/rain.svg': ['images/rain.svg', 'image/svg+xml'],
-  '/images/snow.svg': ['images/snow.svg', 'image/svg+xml'],
 };
+for (const weather of ['sunny', 'rain', 'snow']) {
+  for (const file of [`images/${weather}.svg`, ...LOOKS.map(([, look]) => `images/looks/${weather}-${look}.svg`)]) {
+    FILES[`/${file}`] = [file, 'image/svg+xml'];
+  }
+}
 
 async function app(req, res) {
   try {
@@ -177,11 +207,7 @@ async function app(req, res) {
         success: true,
         data: {
           ...weather,
-          days: weather.days.map((d, i) => ({
-            ...d,
-            wear: pickClothes(closet, d.temp, i === 0 ? '오늘' : i === 1 ? '내일' : `${Number(d.date.slice(8))}일`),
-            umbrella: umbrella(d.code, d.pop, d.isToday),
-          })),
+          days: dress(closet, weather.days),
         },
       });
     }
@@ -204,3 +230,4 @@ module.exports.parseCloset = parseCloset;
 module.exports.pickClothes = pickClothes;
 module.exports.umbrella = umbrella;
 module.exports.shape = shape;
+module.exports.dress = dress;

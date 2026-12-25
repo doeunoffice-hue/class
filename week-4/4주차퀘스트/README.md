@@ -4,5 +4,5 @@
 |---|---|---|---|
 | 1 | 가격 탐정: AirPods Max 2, MacBook Pro 16 PROLED, iPhone Duo | [q1-price-detective](q1-price-detective/README.md) | [비교표](q1-price-detective/report.html), [탐정수첩](q1-price-detective/탐정수첩.md) |
 | 2 | 나만의 조간신문: 서대문구 일보 제1호 | [q2-my-newspaper](q2-my-newspaper/README.md) | [신문 1면](q2-my-newspaper/newspaper.html), [취재노트](q2-my-newspaper/취재노트.md) |
-| 6 | 연희동 오늘 뭐 입지?: 내 옷장과 롱패딩 캐릭터를 넣은 날씨앱 | [q6-weather-share](q6-weather-share/README.md) | [날씨앱](https://yeonhui-weather.vercel.app/), [내옷장](q6-weather-share/내옷장.md), [캐릭터](q6-weather-share/images/sunny.svg) |
+| 6 | 연희동 오늘 뭐 입지?: 내 옷장과 겨울 여왕 캐릭터를 넣은 날씨앱 | [q6-weather-share](q6-weather-share/README.md) | [날씨앱](https://yeonhui-weather.vercel.app/), [내옷장](q6-weather-share/내옷장.md), [캐릭터](q6-weather-share/images/sunny.svg) |
 | – | 신사 맛집 리스트: 인스타그램 글 20개에서 찾은 79곳 | [맛집리스트](맛집리스트/README.md) | [맛집 차림표](맛집리스트/index.html) |

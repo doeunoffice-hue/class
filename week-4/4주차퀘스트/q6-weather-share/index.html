@@ -26,6 +26,8 @@
   .wear { margin: 22px 0; padding: 20px; border-radius: 22px; background: var(--navy); color: #fff; }
   .wear h2 { font-size: 15px; font-weight: 600; color: var(--zip); }
   .wear p { margin-top: 4px; font-size: 23px; font-weight: 700; line-height: 1.35; }
+  .wear .other { font-size: 15px; font-weight: 500; color: #cdd6ea; }
+  .wear .other:empty { display: none; }
   .wear .rain { margin-top: 14px; padding-top: 14px; border-top: 2px dashed #56617f; font-size: 16px; font-weight: 500; }
   h2.sub { font-size: 15px; margin-bottom: 8px; }
   .hours { display: flex; list-style: none; padding: 0 0 8px; gap: 8px; overflow-x: auto; }
@@ -50,14 +52,14 @@
       <p class="temp" id="temp"></p>
       <div class="side"><strong id="label"></strong><span id="range"></span><br><span class="muted" id="feels"></span></div>
     </section>
-    <section class="wear"><h2 id="wearTitle"></h2><p id="wear"></p><p class="rain" id="umbrella"></p></section>
+    <section class="wear"><h2 id="wearTitle"></h2><p id="wear"></p><p class="other" id="other"></p><p class="rain" id="umbrella"></p></section>
     <section><h2 class="sub" id="hoursTitle"></h2><ul class="hours" id="hours" tabindex="0" aria-label="3시간 간격 예보"></ul></section>
     <footer id="source"></footer>
   </div>
 </main>
 <script>
   const LABEL = { sunny: '맑음', partly: '구름 조금', cloudy: '흐림', fog: '안개', rain: '비', snow: '눈' };
-  const ALT = { sunny: '햇볕 아래 있는 네이비 롱패딩 캐릭터', rain: '우산을 든 네이비 롱패딩 캐릭터', snow: '눈밭에 선 네이비 롱패딩 캐릭터' };
+  const ALT = { sunny: '햇볕 아래서 손을 흔드는 겨울 여왕', rain: '얼음 우산을 든 겨울 여왕', snow: '눈꽃 마법을 쓰는 겨울 여왕' };
   const $ = (id) => document.getElementById(id);
   const show = (id) => ['status', 'error', 'content'].forEach((name) => { $(name).hidden = name !== id; });
 
@@ -73,8 +75,9 @@
     const name = nameOf(index, d.date);
     // 그림은 3장뿐이라 비와 눈이 아니면 모두 맑음 그림을 쓴다
     const picture = d.code === 'rain' || d.code === 'snow' ? d.code : 'sunny';
-    $('character').src = `images/${picture}.svg`;
-    $('character').alt = ALT[picture];
+    // 추천한 옷을 입은 그림. 그림이 없는 옷이면 기본 드레스 차림이 나온다
+    $('character').src = d.wear.look ? `images/looks/${picture}-${d.wear.look}.svg` : `images/${picture}.svg`;
+    $('character').alt = d.wear.look ? `${ALT[picture]}. 입은 옷: ${d.wear.names[0]}` : ALT[picture];
     $('time').textContent = d.isToday ? `${data.observedAt} 기준` : `${Number(d.date.slice(5, 7))}월 ${Number(d.date.slice(8))}일 예보`;
     $('temp').textContent = `${d.temp}°`;
     $('label').textContent = LABEL[d.code];
@@ -82,6 +85,7 @@
     $('feels').textContent = d.isToday ? `체감 ${d.feels}°` : `낮 평균 기온, 체감 ${d.feels}°`;
     $('wearTitle').textContent = `${name} 뭐 입지?`;
     $('wear').textContent = d.wear.line;
+    $('other').textContent = d.wear.other || '';
     $('umbrella').textContent = d.umbrella.line;
     $('hoursTitle').textContent = d.isToday ? '앞으로 24시간' : `${name} 시간별 날씨`;
     $('hours').replaceChildren(...d.hourly.map((h) => {
