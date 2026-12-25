@@ -7,3 +7,4 @@
 | 6 | 연희동 오늘 뭐 입지?: 내 옷장과 겨울 여왕 캐릭터를 넣은 날씨앱 | [q6-weather-share](q6-weather-share/README.md) | [날씨앱](https://yeonhui-weather.vercel.app/), [내옷장](q6-weather-share/내옷장.md), [캐릭터](q6-weather-share/images/sunny.svg) |
 | – | 신사 맛집 리스트: 인스타그램 글 20개에서 찾은 79곳 | [맛집리스트](맛집리스트/README.md) | [맛집 차림표](맛집리스트/index.html) |
 | – | 말로 쓰는 네이버 블로그: 2027년 준비, 목표보다 먼저 할 일 | [video-blog](video-blog/README.md) | [blog.md](video-blog/blog.md), [대표 그림](video-blog/cover.png) |
+| – | 영상 3편 공부 노트: 「일본어 잘하는 방법」 영상 67분을 7분 노트로, 주제 6개 골라 공부하기와 쪽지시험 (화면 장면 1개는 아직) | [study-note](study-note/README.md) | [note.html](study-note/note.html), [note.md](study-note/note.md) |

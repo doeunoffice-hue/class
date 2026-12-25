@@ -141,3 +141,10 @@ vercel deploy week-4/psychology-counseling-chat --prod --yes
 - 결과물: [진행 기록](4주차퀘스트/q6-weather-share/README.md), [내옷장.md](4주차퀘스트/q6-weather-share/내옷장.md)
 - 연희동 날씨, 내 옷장 추천, 우산 안내, 날짜 선택, 겨울 여왕 캐릭터 3장을 넣었습니다. 날씨 키는 서버에서만 씁니다.
 - Vercel 공개 주소: https://yeonhui-weather.vercel.app/ (프로젝트 `yeonhui-weather`). 배포된 화면, 서버 응답, 그림에 키가 없는 것을 검사했습니다.
+
+## 2026-12-25 · 영상 3편 공부 노트 (일본어 잘하는 방법)
+
+- 결과물: [진행 기록](4주차퀘스트/study-note/README.md), [note.html](4주차퀘스트/study-note/note.html), [note.md](4주차퀘스트/study-note/note.md)
+- 유튜브 영상 3편(66분 36초)을 약 7분 노트로 줄였습니다. 학습 내용은 주제 6개 중에서 골라 볼 수 있고, 맨 아래에 쪽지시험 5문제가 있습니다. 자막이 비어 있던 1편은 OpenAI `gpt-transcribe`로 받아썼습니다.
+- 자막 전체는 싣지 않고 요약과 출처만 적었습니다. 장면 링크 5개는 유튜브에서 열어 확인했습니다.
+- 남은 일: 화면에만 나온 장면 1개를 캡처해 글로 풀어 넣기, 단톡방에 올리기.
