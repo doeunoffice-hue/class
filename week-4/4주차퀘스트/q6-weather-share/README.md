@@ -13,7 +13,7 @@
 
 ## 캡처
 
-- [앱 화면](screenshots/01-앱화면.png)
+- [앱 화면: 오늘](screenshots/01-앱화면.png), [앱 화면: 28일을 고른 모습](screenshots/03-날짜선택.png) (공개 주소를 컴퓨터에서 휴대폰 크기로 열어 캡처)
 - [에이전트와의 대화](screenshots/02-대화.png)
 
 ## 키 검사
