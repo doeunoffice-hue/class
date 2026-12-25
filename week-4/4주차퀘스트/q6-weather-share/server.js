@@ -37,11 +37,12 @@ const hasBatchim = (word) => {
   return code >= 0 && code <= 11171 && code % 28 !== 0;
 };
 const eul = (word) => word + (hasBatchim(word) ? '을' : '를');
+const eun = (word) => word + (hasBatchim(word) ? '은' : '는');
 
-function pickClothes(closet, temp) {
+function pickClothes(closet, temp, day = '오늘') {
   if (!closet.length) return { names: [], line: '내옷장.md에 옷을 적으면 여기서 골라 드려요.' };
   const hit = closet.find((c) => temp >= c.from && temp < c.to);
-  if (hit) return { names: [hit.name], line: `오늘은 ${eul(hit.name)} 입으세요.` };
+  if (hit) return { names: [hit.name], line: `${eun(day)} ${eul(hit.name)} 입으세요.` };
   // 옷장에 딱 맞는 옷이 없는 기온 (예: 18~23도)
   const cooler = closet.filter((c) => c.to <= temp).at(-1);
   const warmer = closet.find((c) => c.from > temp);
@@ -52,8 +53,8 @@ function pickClothes(closet, temp) {
   return { names: [nearest.name], line: `옷장에서 가장 가까운 ${eul(nearest.name)} 입으세요.` };
 }
 
-function umbrella(code, pop) {
-  if (code === 'rain' || code === 'snow') return { need: true, line: `지금 ${code === 'rain' ? '비가' : '눈이'} 와요. 우산을 챙기세요.` };
+function umbrella(code, pop, isNow = true) {
+  if (isNow && (code === 'rain' || code === 'snow')) return { need: true, line: `지금 ${code === 'rain' ? '비가' : '눈이'} 와요. 우산을 챙기세요.` };
   if (pop >= 50) return { need: true, line: `강수확률이 ${pop}%예요. 우산을 챙기세요.` };
   return { need: false, line: `우산은 없어도 돼요. 강수확률 ${pop}%` };
 }
@@ -68,9 +69,9 @@ const openWeather = (endpoint) => getJson(
   `https://api.openweathermap.org/data/2.5/${endpoint}?lat=${PLACE.lat}&lon=${PLACE.lon}&units=metric&appid=${API_KEY}`,
   `OpenWeather ${endpoint}`,
 );
-// OpenWeather 무료 예보에는 이미 지난 시간이 없어서, 오늘 하루의 최고·최저는 Open-Meteo(키 없음)에서 받는다
-const todayRange = () => getJson(
-  `https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1`,
+// OpenWeather 무료 예보에는 이미 지난 시간이 없어서, 날짜별 최고·최저는 Open-Meteo(키 없음)에서 받는다
+const dailyRange = () => getJson(
+  `https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=6`,
   'Open-Meteo',
 );
 
@@ -83,34 +84,59 @@ const conditionOf = (id) => {
 };
 const round1 = (v) => Math.round(v * 10) / 10 + 0;
 
+const popOf = (e) => Math.round((e.pop || 0) * 100);
+
+// 날짜별로 묶는다: 오늘은 지금 날씨, 다른 날은 낮(9~18시) 예보를 기준으로 한다
 function shape(now, forecast, range) {
   const local = (unix) => new Date((unix + now.timezone) * 1000).toISOString();
-  const today = local(now.dt).slice(0, 10);
-  const temp = now.main.temp;
+  const dateOf = (unix) => local(unix).slice(0, 10);
+  const hourOf = (unix) => Number(local(unix).slice(11, 13));
+  const today = dateOf(now.dt);
   const list = forecast.list.filter((e) => e.dt > now.dt);
-  const rest = list.filter((e) => local(e.dt).startsWith(today));
-  const temps = [temp, ...rest.map((e) => e.main.temp)];
-  if (range) temps.push(range.daily.temperature_2m_max[0], range.daily.temperature_2m_min[0]);
-  const pops = (rest.length ? rest : list.slice(0, 1)).map((e) => Math.round((e.pop || 0) * 100));
-  return {
-    place: PLACE.name,
-    observedAt: local(now.dt).slice(11, 16),
-    temp: round1(temp),
-    feels: round1(now.main.feels_like),
-    humidity: now.main.humidity,
-    wind: round1(now.wind.speed),
-    code: conditionOf(now.weather[0].id),
-    hi: round1(Math.max(...temps)),
-    lo: round1(Math.min(...temps)),
-    wholeDay: Boolean(range), // false면 최고·최저가 남은 시간 기준
-    pop: Math.max(0, ...pops),
-    hourly: list.slice(0, 8).map((e) => ({
-      hour: Number(local(e.dt).slice(11, 13)),
-      temp: Math.round(e.main.temp) + 0,
-      code: conditionOf(e.weather[0].id),
-      pop: Math.round((e.pop || 0) * 100),
-    })),
+  const toHour = (e) => ({ hour: hourOf(e.dt), temp: Math.round(e.main.temp) + 0, code: conditionOf(e.weather[0].id), pop: popOf(e) });
+
+  const build = (date, entries, main) => {
+    const temps = [main.temp, ...entries.map((e) => e.main.temp)];
+    const i = range ? range.daily.time.indexOf(date) : -1;
+    if (i >= 0) temps.push(range.daily.temperature_2m_max[i], range.daily.temperature_2m_min[i]);
+    return {
+      date,
+      ...main,
+      temp: round1(main.temp),
+      feels: round1(main.feels),
+      hi: round1(Math.max(...temps)),
+      lo: round1(Math.min(...temps)),
+      wholeDay: i >= 0, // false면 최고·최저가 예보에 남은 시간 기준
+    };
   };
+
+  const rest = list.filter((e) => dateOf(e.dt) === today);
+  const days = [build(today, rest, {
+    isToday: true,
+    temp: now.main.temp,
+    feels: now.main.feels_like,
+    code: conditionOf(now.weather[0].id),
+    pop: Math.max(0, ...(rest.length ? rest : list.slice(0, 1)).map(popOf)),
+    hourly: list.slice(0, 8).map(toHour),
+  })];
+
+  for (const date of new Set(list.map((e) => dateOf(e.dt)))) {
+    const entries = list.filter((e) => dateOf(e.dt) === date);
+    const daytime = entries.filter((e) => hourOf(e.dt) >= 9 && hourOf(e.dt) <= 18);
+    if (date === today || daytime.length < 4) continue; // 낮 예보가 다 없는 마지막 날은 뺀다
+    const average = (key) => daytime.reduce((sum, e) => sum + e.main[key], 0) / daytime.length;
+    const codes = entries.filter((e) => popOf(e) >= 50).map((e) => conditionOf(e.weather[0].id));
+    const noon = daytime.find((e) => hourOf(e.dt) >= 12);
+    days.push(build(date, entries, {
+      isToday: false,
+      temp: average('temp'),
+      feels: average('feels_like'),
+      code: ['snow', 'rain'].find((c) => codes.includes(c)) || conditionOf(noon.weather[0].id),
+      pop: Math.max(...entries.map(popOf)),
+      hourly: entries.map(toHour),
+    }));
+  }
+  return { place: PLACE.name, observedAt: local(now.dt).slice(11, 16), days };
 }
 
 async function getWeather() {
@@ -118,7 +144,7 @@ async function getWeather() {
   const [now, forecast, range] = await Promise.all([
     openWeather('weather'),
     openWeather('forecast'),
-    todayRange().catch(() => null),
+    dailyRange().catch(() => null),
   ]);
   cache = { at: Date.now(), data: shape(now, forecast, range) };
   return cache.data;
@@ -149,7 +175,14 @@ async function app(req, res) {
       const closet = parseCloset(fs.readFileSync(path.join(__dirname, '내옷장.md'), 'utf8'));
       return send(res, 200, {
         success: true,
-        data: { ...weather, wear: pickClothes(closet, weather.temp), umbrella: umbrella(weather.code, weather.pop) },
+        data: {
+          ...weather,
+          days: weather.days.map((d, i) => ({
+            ...d,
+            wear: pickClothes(closet, d.temp, i === 0 ? '오늘' : i === 1 ? '내일' : `${Number(d.date.slice(8))}일`),
+            umbrella: umbrella(d.code, d.pop, d.isToday),
+          })),
+        },
       });
     }
     if (Object.hasOwn(FILES, pathname)) {
@@ -170,3 +203,4 @@ module.exports = app;
 module.exports.parseCloset = parseCloset;
 module.exports.pickClothes = pickClothes;
 module.exports.umbrella = umbrella;
+module.exports.shape = shape;
