@@ -8,3 +8,4 @@
 | – | 신사 맛집 리스트: 인스타그램 글 20개에서 찾은 79곳 | [맛집리스트](맛집리스트/README.md) | [맛집 차림표](맛집리스트/index.html) |
 | – | 말로 쓰는 네이버 블로그: 2027년 준비, 목표보다 먼저 할 일 | [video-blog](video-blog/README.md) | [blog.md](video-blog/blog.md), [대표 그림](video-blog/cover.png) |
 | – | 영상 3편 공부 노트: 「일본어 잘하는 방법」 영상 67분을 7분 노트로, 주제 6개 골라 공부하기와 쪽지시험 | [study-note](study-note/README.md) | [note.html](study-note/note.html), [note.md](study-note/note.md) |
+| – | 연말 모임 맛집: 을지로 근처 8명 모임 후보 5곳 비교표와 단톡방 투표 문구 | [맛집후보.md](연말모임/맛집후보.md) | [비교표](연말모임/맛집후보.html) |
